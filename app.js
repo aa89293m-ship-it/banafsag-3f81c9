@@ -2317,10 +2317,14 @@
       g.arcTo(x, y, x + w, y, r);
       g.closePath();
     }
+    var TONES = [
+      ['#ff8a5c', '#ff3d7f'], ['#ffb36b', '#ff5f9e'], ['#f26bd4', '#7b3ff2'],
+      ['#ffd27a', '#ff6aa2'], ['#ff5f8d', '#8c2fd6'], ['#ff9ad5', '#e0367f']
+    ];
     function make(canvas) {
       var g = canvas.getContext('2d');
       var dpr = Math.min(2, window.devicePixelRatio || 1);
-      var st = { raf: null, running: false, w: 0, h: 0, t: 0, cards: [], slots: [], last: 0 };
+      var st = { raf: null, running: false, w: 0, h: 0, t: 0, count: 18, last: 0 };
       function mode() { try { return motionCfg().mode; } catch (e) { return 'full'; } }
       function intensity() { try { return motionCfg().scale / 100; } catch (e) { return 1; } }
       function mood() { try { return document.body.getAttribute('data-mood') || 'dusk'; } catch (e) { return 'dusk'; } }
@@ -2332,105 +2336,97 @@
         canvas.height = Math.round(st.h * dpr);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      function setCards(list) {
-        st.cards = list;
-        var n = list.length;
-        if (!n) { st.slots = []; return; }
-        var reps = Math.max(1, Math.ceil(13 / n));
-        var out = [];
-        for (var r = 0; r < reps; r++) for (var i = 0; i < n; i++) out.push(list[i]);
-        st.slots = out.slice(0, 18);
+      function setCards(list) { st.count = 18; }
+
+      function photo(i, x, y, w, h) {
+        var t = TONES[i % TONES.length];
+        var grd = g.createLinearGradient(x, y, x + w, y + h);
+        grd.addColorStop(0, t[0]);
+        grd.addColorStop(1, t[1]);
+        g.fillStyle = grd;
+        g.fillRect(x, y, w, h);
+        g.fillStyle = 'rgba(20,4,18,.22)';
+        g.beginPath();
+        g.ellipse(x + w * 0.5, y + h * 0.78, w * 0.32, h * 0.2, 0, 0, 6.2832);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,.55)';
+        g.beginPath();
+        g.arc(x + w * 0.72, y + h * 0.26, Math.max(1.2, w * 0.08), 0, 6.2832);
+        g.fill();
+      }
+
+      function card(i, x, y, cw, ch, alpha, dark) {
+        g.save();
+        g.globalAlpha = alpha;
+        g.shadowColor = 'rgba(0,0,0,.65)';
+        g.shadowBlur = 6;
+        g.shadowOffsetY = 2;
+        g.fillStyle = dark ? '#fff6fb' : '#ffffff';
+        rr(g, x - cw / 2, y - ch / 2, cw, ch, 2.6);
+        g.fill();
+        g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+        var pad = 2.4;
+        var pw = cw - pad * 2, ph = ch - pad * 2 - 6;
+        g.save();
+        g.beginPath();
+        g.rect(x - cw / 2 + pad, y - ch / 2 + pad, pw, ph);
+        g.clip();
+        photo(i, x - cw / 2 + pad, y - ch / 2 + pad, pw, ph);
+        g.restore();
+        g.fillStyle = 'rgba(255,60,150,.85)';
+        var hs = Math.max(1.4, cw * 0.055), hx = x, hy = y + ch / 2 - 3.4;
+        g.beginPath();
+        g.moveTo(hx, hy + hs);
+        g.bezierCurveTo(hx - hs * 1.7, hy - hs * 0.1, hx - hs * 0.7, hy - hs * 1.3, hx, hy - hs * 0.4);
+        g.bezierCurveTo(hx + hs * 0.7, hy - hs * 1.3, hx + hs * 1.7, hy - hs * 0.1, hx, hy + hs);
+        g.fill();
+        g.restore();
       }
 
       function core(cx, cy, t, dark) {
-        var pulse = 1 + Math.sin(t * 0.0018) * 0.08;
-        var R = 96 * pulse;
-        var grd = g.createRadialGradient(cx, cy, 0, cx, cy, R);
-        grd.addColorStop(0, 'rgba(255,255,255,1)');
-        grd.addColorStop(.16, dark ? 'rgba(255,236,255,.95)' : 'rgba(255,246,255,.98)');
-        grd.addColorStop(.42, dark ? 'rgba(244,150,255,.42)' : 'rgba(214,140,255,.34)');
-        grd.addColorStop(1, 'rgba(168,85,247,0)');
-        g.fillStyle = grd;
-        g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.fill();
-        var hot = g.createRadialGradient(cx, cy, 0, cx, cy, 20 * pulse);
+        var pulse = 1 + Math.sin(t * 0.0022) * 0.07;
+        var bloom = g.createRadialGradient(cx, cy, 0, cx, cy, 126 * pulse);
+        bloom.addColorStop(0, 'rgba(255,255,255,1)');
+        bloom.addColorStop(.12, 'rgba(255,225,245,.95)');
+        bloom.addColorStop(.26, 'rgba(255,90,190,.62)');
+        bloom.addColorStop(.6, 'rgba(226,40,150,.26)');
+        bloom.addColorStop(1, 'rgba(140,20,110,0)');
+        g.fillStyle = bloom;
+        g.beginPath(); g.arc(cx, cy, 126 * pulse, 0, 6.2832); g.fill();
+        var hot = g.createRadialGradient(cx, cy, 0, cx, cy, 13 * pulse);
         hot.addColorStop(0, '#ffffff');
-        hot.addColorStop(.55, 'rgba(255,214,246,.9)');
-        hot.addColorStop(1, 'rgba(244,114,182,0)');
+        hot.addColorStop(.5, 'rgba(255,220,245,.95)');
+        hot.addColorStop(1, 'rgba(255,90,190,0)');
         g.fillStyle = hot;
-        g.beginPath(); g.arc(cx, cy, 20 * pulse, 0, 6.2832); g.fill();
+        g.beginPath(); g.arc(cx, cy, 13 * pulse, 0, 6.2832); g.fill();
+        g.strokeStyle = 'rgba(255,110,205,' + (dark ? .85 : .6) + ')';
+        g.lineWidth = 1.1;
+        g.beginPath(); g.arc(cx, cy, 21 * pulse, 0, 6.2832); g.stroke();
       }
 
-      function arms(cx, cy, rot, R, dark) {
-        var armsN = mode() === 'calm' ? 2 : 3;
-        var M = Math.round((mode() === 'calm' ? 46 : 110) * Math.max(.4, Math.min(1.5, intensity())));
-        for (var k = 0; k < armsN; k++) {
-          for (var j = 0; j < M; j++) {
-            var u = j / M;
-            var ang = rot + k * (Math.PI * 2 / armsN) + u * Math.PI * 3.4;
-            var rad = R * (0.20 + 0.95 * u);
-            var z = Math.cos(ang);
-            var x = cx + Math.sin(ang) * rad * 1.04;
-            var y = cy + z * rad * 0.72;
-            var al = (1 - u) * (dark ? 0.5 : 0.36);
-            g.fillStyle = (j % 6 === 0) ? 'rgba(255,214,246,' + al + ')' : 'rgba(206,150,255,' + al + ')';
-            g.beginPath(); g.arc(x, y, 0.55 + 1.5 * (1 - u), 0, 6.2832); g.fill();
-          }
+      function particles(cx, cy, rot, rx, ry, dark) {
+        var N = Math.round((mode() === 'calm' ? 110 : 260) * Math.max(.4, Math.min(1.6, intensity())));
+        for (var i = 0; i < N; i++) {
+          var u = i / N;
+          var ang = rot * 1.6 + u * Math.PI * 4.2;
+          var rad = rx * (0.14 + 1.06 * u);
+          var z = Math.sin(ang);
+          var x = cx + Math.cos(ang) * rad;
+          var y = cy + z * rad * (ry / rx);
+          var al = (0.20 + 0.62 * (1 - u)) * (dark ? 1 : 0.55);
+          g.fillStyle = (i % 7 === 0) ? 'rgba(255,255,255,' + al + ')' : 'rgba(255,105,200,' + al + ')';
+          g.beginPath(); g.arc(x, y, 0.45 + 1.1 * (1 - u), 0, 6.2832); g.fill();
         }
-        // spray off the core
-        var sp = Math.round((mode() === 'calm' ? 16 : 34) * Math.max(.4, Math.min(1.5, intensity())));
+        var sp = Math.round((mode() === 'calm' ? 26 : 60) * Math.max(.4, Math.min(1.6, intensity())));
         for (var s = 0; s < sp; s++) {
-          var q = (s / sp + (st.t * 0.00018)) % 1;
-          var a2 = s * 2.399 + st.t * 0.0004;
-          var rr2 = 12 + q * 120;
-          g.fillStyle = 'rgba(255,230,255,' + ((1 - q) * 0.55) + ')';
+          var q = (s / sp + st.t * 0.00022) % 1;
+          var a2 = s * 2.399 + st.t * 0.0005;
+          var r2 = 10 + q * 96;
+          g.fillStyle = 'rgba(255,190,235,' + ((1 - q) * 0.6) + ')';
           g.beginPath();
-          g.arc(cx + Math.cos(a2) * rr2, cy + Math.sin(a2) * rr2 * 0.55, 0.8, 0, 6.2832);
+          g.arc(cx + Math.cos(a2) * r2, cy + Math.sin(a2) * r2 * 0.62, 0.7, 0, 6.2832);
           g.fill();
         }
-      }
-
-      function card(c, cx, cy, x, y, ang, z, dark) {
-        var depth = (z + 1) / 2;
-        var s = 0.40 + 0.66 * depth;
-        var sx = 0.42 + 0.58 * depth;
-        var cw = 86 * s, ch = 106 * s;
-        g.save();
-        g.globalAlpha = 0.34 + 0.66 * depth;
-        g.translate(x, y);
-        g.rotate(Math.sin(ang) * 0.2);
-        g.scale(sx, 1);
-        g.shadowColor = 'rgba(0,0,0,.6)';
-        g.shadowBlur = 18 * s;
-        g.shadowOffsetY = 9 * s;
-        g.fillStyle = dark ? '#fdf7ff' : '#ffffff';
-        rr(g, -cw / 2, -ch / 2, cw, ch, 5 * s);
-        g.fill();
-        g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-        var pad = 6 * s;
-        var pw = cw - pad * 2, ph = ch - pad * 2 - 15 * s;
-        g.save();
-        rr(g, -cw / 2 + pad, -ch / 2 + pad, pw, ph, 2.5 * s);
-        g.clip();
-        var im = c.img;
-        if (im && im.complete && im.naturalWidth) {
-          var ir = im.naturalWidth / im.naturalHeight, br = pw / ph;
-          var dw, dh, dx, dy;
-          if (ir > br) { dh = ph; dw = ph * ir; dx = -cw / 2 + pad + (pw - dw) / 2; dy = -ch / 2 + pad; }
-          else { dw = pw; dh = pw / ir; dx = -cw / 2 + pad; dy = -ch / 2 + pad + (ph - dh) / 2; }
-          g.drawImage(im, dx, dy, dw, dh);
-        } else {
-          g.fillStyle = dark ? 'rgba(168,85,247,.3)' : 'rgba(168,85,247,.16)';
-          g.fillRect(-cw / 2 + pad, -ch / 2 + pad, pw, ph);
-        }
-        g.restore();
-        g.fillStyle = 'rgba(244,114,182,.9)';
-        var hx = 0, hy = ch / 2 - 8 * s, hs = 4.4 * s;
-        g.beginPath();
-        g.moveTo(hx, hy + hs * 0.9);
-        g.bezierCurveTo(hx - hs * 1.6, hy - hs * 0.2, hx - hs * 0.6, hy - hs * 1.2, hx, hy - hs * 0.35);
-        g.bezierCurveTo(hx + hs * 0.6, hy - hs * 1.2, hx + hs * 1.6, hy - hs * 0.2, hx, hy + hs * 0.9);
-        g.fill();
-        g.restore();
       }
 
       function frame(dt) {
@@ -2438,27 +2434,32 @@
         st.t += dt;
         var dark = mood() !== 'day';
         var cx = st.w / 2, cy = st.h * 0.5;
+        var rx = st.w * 0.43, ry = rx * 0.34;
         g.clearRect(0, 0, st.w, st.h);
-        var speed = mode() === 'calm' ? 0.00009 : 0.00026;
+        if (dark) {
+          var haze = g.createRadialGradient(cx, cy, 0, cx, cy, rx * 1.5);
+          haze.addColorStop(0, 'rgba(150,20,110,.28)');
+          haze.addColorStop(1, 'rgba(10,2,8,0)');
+          g.fillStyle = haze;
+          g.fillRect(0, 0, st.w, st.h);
+        }
+        var speed = mode() === 'calm' ? 0.00011 : 0.00032;
         var rot = st.t * speed;
-        var R = Math.min(st.w * 0.5, st.h * 0.44);
-        arms(cx, cy, rot, R, dark);
-        var n = st.slots.length;
-        if (n) {
-          var order = [];
-          for (var i = 0; i < n; i++) {
-            var u = i / n;
-            var ang = rot + u * Math.PI * 3.4;
-            order.push({ i: i, ang: ang, u: u, z: Math.cos(ang) });
-          }
-          order.sort(function (p, q) { return p.z - q.z; });
-          for (var k = 0; k < order.length; k++) {
-            var it = order[k];
-            var rad = R * (0.52 + 0.62 * it.u);
-            var x = cx + Math.sin(it.ang) * rad * 1.04;
-            var y = cy + it.z * rad * 0.72;
-            card(st.slots[it.i], cx, cy, x, y, it.ang, it.z, dark);
-          }
+        particles(cx, cy, rot, rx, ry, dark);
+        var n = st.count;
+        var cw = Math.max(26, st.w * 0.095), ch = cw * 1.24;
+        var order = [];
+        for (var i = 0; i < n; i++) {
+          var a = rot + i * (Math.PI * 2 / n);
+          order.push({ i: i, a: a, z: Math.sin(a) });
+        }
+        order.sort(function (p, q) { return p.z - q.z; });
+        for (var k = 0; k < order.length; k++) {
+          var it = order[k];
+          var x = cx + Math.cos(it.a) * rx;
+          var y = cy + it.z * ry - 4;
+          var alpha = 0.45 + 0.55 * ((it.z + 1) / 2);
+          card(it.i, x, y, cw, ch, alpha, dark);
         }
         core(cx, cy, st.t, dark);
       }

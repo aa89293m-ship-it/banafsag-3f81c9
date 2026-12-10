@@ -426,7 +426,7 @@
     });
     var bl = $('#btnLockTop') || $('#btnLockPhoto');
     if (bl) bl.addEventListener('click', function (e) { e.stopPropagation(); haptic(8); toLock(); });
-    $('#btnCover').addEventListener('click', function () { pickCover(); });
+    var bcv = $('#btnCover'); if (bcv) bcv.addEventListener('click', function () { pickCover(); });
     var sp = $('#scr-space');
     if (sp) sp.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act]'); if (!b) return;
@@ -435,7 +435,7 @@
     });
     var bc = $('#btnCrop'); if (bc) bc.addEventListener('click', function (e) { e.stopPropagation(); openCrop(); });
     $('#coverEmpty').addEventListener('click', function () { pickCover(); });
-    $('#btnCoverDel').addEventListener('click', function (e) { e.stopPropagation(); confirmCoverRemove(); });
+    var bcd = $('#btnCoverDel'); if (bcd) bcd.addEventListener('click', function (e) { e.stopPropagation(); confirmCoverRemove(bcd); });
     var bad = $('#btnAddDate'); if (bad) bad.addEventListener('click', function () { dateSheet(); });
     var csetup = $('#counterSetup');
     if (csetup) csetup.addEventListener('click', function () { dateSheet(); });
@@ -829,8 +829,9 @@
     if (camSupported()) openCam(); else $('#filePhoto').click();
   }
 
-  function confirmCoverRemove() {
-    var b = $('#btnCoverDel');
+  function confirmCoverRemove(btn) {
+    var b = btn || $('#btnCoverDel');
+    if (!b) { removeCover(); return; }
     if (b.getAttribute('data-armed') !== '1') {
       b.setAttribute('data-armed', '1'); b.classList.add('is-armed');
       toast('دوس تاني لو متأكد');
@@ -2633,6 +2634,23 @@
     if (orbScreen) orbScreen.repaint();
   }
 
+  function photoSettings() {
+    var g = el('div', 'setGroup');
+    g.innerHTML = '<div class="setGroup__h">' + ic('image', 16) + '<span>صورة الرئيسية</span></div><div class="phSet" id="phSet"></div>';
+    var body = g.querySelector('#phSet');
+    function mk(label, fn, danger) {
+      var b = el('button', 'btn btn--ghost' + (danger ? ' phDel' : ''));
+      b.type = 'button'; b.textContent = label;
+      b.addEventListener('click', function () { haptic(6); fn(b); });
+      body.appendChild(b);
+    }
+    mk('غيّر صورة الرئيسية', function () { pickCover(); });
+    mk('تظبيط قص الصورة', function () { openCrop(); });
+    mk('امسح صورة الرئيسية', function (b) { confirmCoverRemove(b); }, true);
+    mk('اقفل الشاشة', function () { toLock(); });
+    return g;
+  }
+
   function renderSettings() {
     var list = $('#settingsList'); list.innerHTML = '';
     list.className = 'setWrap';
@@ -2654,6 +2672,7 @@
       });
       strip.appendChild(b);
     });
+    list.appendChild(photoSettings());
     list.appendChild(strip);
     var tab = S.studioTab || 'themes';
     if (tab === 'themes') studioThemes(list);

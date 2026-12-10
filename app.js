@@ -480,6 +480,7 @@
     if (tab === 'orbit') startOrbit();
     else stopOrbit();
     if (tab === 'music') renderMusic();
+    setTimeout(placeNowBar, 60);
     if (tab === 'stars') startStars();
     else stopStars();
     if (tab === 'settings') renderSettings();
@@ -1248,6 +1249,18 @@
     return audioEl;
   }
 
+  function placeNowBar() {
+    var bar = document.getElementById('nowBar');
+    var dock = document.getElementById('dock');
+    if (!bar) return;
+    if (dock && !bar.hidden) {
+      var r = dock.getBoundingClientRect();
+      var gap = 10;
+      bar.style.bottom = Math.round(window.innerHeight - r.top + gap) + 'px';
+      bar.style.zIndex = '52';
+    }
+  }
+
   function paintNow() {
     var bar = document.getElementById('nowBar');
     if (!bar) return;
@@ -1266,6 +1279,7 @@
     var pos = (audioEl && audioEl.dataset.tid === t.id) ? audioEl.currentTime : 0;
     if (sub) sub.textContent = dur ? fmtClock(pos) + ' / ' + fmtClock(dur) : (st.playing ? 'شغالة' : 'واقفة');
     if (prog) prog.style.width = dur ? Math.min(100, (pos / dur) * 100) + '%' : '0%';
+    placeNowBar();
   }
 
   async function setPlayer(patch) {

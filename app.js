@@ -1079,8 +1079,8 @@
     sign(p.media_path).then(function (u) { if (u) img.src = u; });
     img.addEventListener('click', function () {
       if (!img.src) return;
-      $('#viewerImg').src = img.src; $('#viewerCap').textContent = p.caption || '';
-      $('#viewer').hidden = false;
+      haptic(6);
+      photoSheet(p, false);
     });
     box.appendChild(img);
     if (p.caption) box.appendChild(el('div', 'gitem__cap', p.caption));
@@ -2434,6 +2434,7 @@
           order.push({ i: i, a: a, z: Math.sin(a) });
         }
         order.sort(function (p, q) { return p.z - q.z; });
+        var hits = [];
         for (var k = 0; k < order.length; k++) {
           var it = order[k];
           var x = cx + Math.cos(it.a) * rx;
@@ -2443,7 +2444,9 @@
           var ratio = (im && im.naturalWidth) ? (im.naturalHeight / im.naturalWidth) : 1.2;
           ratio = Math.max(0.62, Math.min(1.6, ratio));
           card(im, x, y, cw, cw * ratio, alpha);
+          hits.push({ i: it.i, x: x, y: y, w: cw, h: cw * ratio });
         }
+        st.hits = hits;
         core(cx, cy, st.t, dark);
       }
 
@@ -2528,29 +2531,86 @@
   async function startStars() {
     var c = document.getElementById('starsCanvas');
     if (!c) return;
-    bindRing();
+    bindRing(); bindStarsTap();
     if (!starsScene) starsScene = Stars.make(c);
     starsScene.resize();
     var ids = ringIds();
     var photos = (S.posts || []).filter(function (p) { return p.kind === 'photo' && ids.indexOf(p.id) > -1; });
     var em = document.getElementById('starsEmpty');
     if (em) em.hidden = photos.length > 0;
-    var delBtn = document.getElementById('ringDel');
-    if (delBtn) delBtn.hidden = photos.length === 0;
     var meta = document.getElementById('starsMeta');
     if (meta) meta.innerHTML = photos.length ? '<i>' + ringCountWords(photos.length) + '</i>' : '';
-    var out = [];
+    var out = [], refs = [];
     for (var i = 0; i < photos.length && i < 12; i++) {
       var u = await sign(photos[i].media_path);
       if (!u) continue;
       var im = new Image();
       im.src = u;
-      out.push(im);
+      out.push(im); refs.push(photos[i]);
     }
+    starsRefs = refs;
     starsScene.setCards(out);
     starsScene.start();
   }
   function stopStars() { if (starsScene) starsScene.stop(); }
+
+  var starsRefs = [];
+  function bindStarsTap() {
+    var c = document.getElementById('starsCanvas');
+    if (!c || c.dataset.tap) return;
+    c.dataset.tap = '1';
+    c.addEventListener('pointerdown', function (ev) {
+      if (!starsScene || !starsScene.state || !starsScene.state.hits) return;
+      var r = c.getBoundingClientRect();
+      var x = ev.clientX - r.left, y = ev.clientY - r.top;
+      var hits = starsScene.state.hits, best = null, bd = 1e9;
+      for (var i = 0; i < hits.length; i++) {
+        var h = hits[i];
+        if (Math.abs(x - h.x) > h.w * 0.75 || Math.abs(y - h.y) > h.h * 0.75) continue;
+        var d = Math.abs(x - h.x) + Math.abs(y - h.y);
+        if (d < bd) { bd = d; best = h; }
+      }
+      if (best && starsRefs[best.i]) { haptic(6); photoSheet(starsRefs[best.i], true); }
+    });
+  }
+
+  /* one photo, its actions: open it, put it in the ring or take it out, delete it */
+  function photoSheet(p, fromRing) {
+    var on = inRing(p.id);
+    var box = openSheet('<h3 class="sh">' + esc(p.caption || 'صورة') + '</h3>' +
+      '<div class="phPrev"><img id="phPrev" alt=""></div>' +
+      '<button class="btn" id="phRing" type="button">' + (on ? 'شيل من المدار' : 'أضف للمدار') + '</button>' +
+      '<button class="btn btn--ghost" id="phView" type="button">اعرضها كبيرة</button>' +
+      (fromRing ? '' : '<button class="btn btn--ghost phDel" id="phDel" type="button">امسح الصورة</button>'));
+    var prev = box.querySelector('#phPrev');
+    sign(p.media_path).then(function (u) { if (u) prev.src = u; });
+    box.querySelector('#phView').addEventListener('click', function () {
+      if (!prev.src) return;
+      closeSheet();
+      $('#viewerImg').src = prev.src; $('#viewerCap').textContent = p.caption || '';
+      $('#viewer').hidden = false;
+    });
+    box.querySelector('#phRing').addEventListener('click', function () {
+      var ids = ringIds(), i = ids.indexOf(p.id);
+      if (i > -1) ids.splice(i, 1); else ids.push(p.id);
+      setRing(ids);
+      haptic(6);
+      closeSheet();
+      toast(i > -1 ? 'اتشالت من المدار' : 'بقت في المدار');
+      if (S.tab === 'stars') startStars();
+      if (S.tab === 'gallery') renderGallery();
+    });
+    var del = box.querySelector('#phDel');
+    if (del) del.addEventListener('click', function () {
+      armDelete(del, async function () {
+        closeSheet();
+        var ids = ringIds(), i = ids.indexOf(p.id);
+        if (i > -1) { ids.splice(i, 1); setRing(ids); }
+        await delPost(p);
+        if (S.tab === 'stars') startStars();
+      });
+    });
+  }
 
   /* ---------- orbit scene instances ---------- */
   var orbLock = null, orbScreen = null;

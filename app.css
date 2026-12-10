@@ -2078,7 +2078,40 @@ body[data-mood="day"] .ringBtn--ghost{background:rgba(255,255,255,.9);border-col
 .ringPick__i{position:relative;padding:0;aspect-ratio:1;border-radius:14px;overflow:hidden;border:2px solid transparent;background:#1a0f22}
 .ringPick__i img{width:100%;height:100%;object-fit:cover;display:block}
 .ringPick__i.on{border-color:#ff4fc4;box-shadow:0 0 0 3px rgba(255,79,196,.22)}
-/* home photo full-bleed */
-.photoCard{padding:0;margin:0}
-.photoCard__frame{border-radius:0}
-.photoCard__frame::after{border-radius:0}
+/* home photo: a real card, same family as the day counter, a touch taller */
+.photoCard{padding:0;margin:14px 16px 6px}
+.photoCard__frame{border-radius:26px;aspect-ratio:16/10.6}
+.photoCard__frame::after{border-radius:26px}
+.photoCard__frame img{border-radius:26px}
+.photoCard__empty{inset:12px!important;border-radius:18px!important}
+.photoCard__frame.is-empty{aspect-ratio:16/9.6}
+
+/* photo actions sheet */
+.phPrev{margin:0 0 14px;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);max-height:220px;display:grid;place-items:center}
+.phPrev img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover}
+.phDel{color:#fda4af;border-color:rgba(251,113,133,.3);background:rgba(225,29,72,.12)}
+
+/* ================= home wordmark: latin, small, alive ================= */
+.photoCard__mark{opacity:1!important;letter-spacing:0!important}
+.photoCard__mark span{
+  font-family:'Cairo',system-ui,sans-serif!important;
+  font-size:clamp(19px,5.6vw,24px)!important;
+  font-weight:900!important;
+  letter-spacing:.16em!important;
+  line-height:1.2!important;
+  padding:2px 6px 4px!important;
+  background:linear-gradient(100deg,#ffffff 0%,#ffffff 30%,#ffd6f7 44%,#d8b4ff 52%,#ffffff 66%,#ffffff 100%)!important;
+  background-size:230% 100%!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;
+  text-shadow:none!important;
+  filter:drop-shadow(0 0 9px rgba(255,150,240,.6)) drop-shadow(0 6px 22px rgb(var(--accent-rgb),.85))!important;
+  animation:wmShine 3.6s linear infinite, wmFloat 4.2s ease-in-out infinite;
+  will-change:background-position,transform
+}
+@keyframes wmShine{0%{background-position:130% 0}100%{background-position:-130% 0}}
+@keyframes wmFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.014)}}
+body[data-motion="off"] .photoCard__mark span,
+body[data-mood="day"] .photoCard__mark span{animation:none!important}
+@media (prefers-reduced-motion:reduce){.photoCard__mark span{animation:none!important}}

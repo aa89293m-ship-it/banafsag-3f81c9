@@ -2039,8 +2039,5 @@ body[data-motion="off"] .loveScene.run *{animation:none !important}
 body[data-mood="day"] .loveScene{background:radial-gradient(120% 100% at 50% 120%,rgba(168,85,247,.16),rgba(255,255,255,.55) 62%),#ebe1fa;
   border-color:rgba(70,35,110,.14)}
 body[data-mood="day"] .loveReplay{background:rgba(255,255,255,.8);border-color:rgba(70,35,110,.16);color:#4b3568}
-.lk__pad button{height:56px}
-.lk__card{gap:14px;padding-top:18px}
-.loveScene{height:140px}
-.loveTx{top:6px;inset-inline-start:14px;font-size:16px}
-.lk__pad button{height:53px}
+/* legacy lock footer outside the card — hidden (v45) */
+.lk>.lk__foot{display:none !important}

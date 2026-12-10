@@ -291,6 +291,15 @@
     <div class="list" id="voiceList"></div>
   </section>
 
+  <!-- MESSAGES -->
+  <section class="scr" id="scr-msgs" hidden>
+    <div class="secHead secHead--msg">
+      <h2>كلامنا</h2>
+      <span class="msgCount" id="msgCount"></span>
+    </div>
+    <div class="msgWrap" id="msgList"></div>
+  </section>
+
   <!-- GARDEN + PET -->
   <section class="scr" id="scr-garden" hidden>
     <div class="secHead">
@@ -327,6 +336,13 @@
     <div class="statStrip" id="setStats"></div>
     <div class="list" id="settingsList"></div>
   </section>
+
+  <div class="msgBar" id="msgBar" hidden>
+    <textarea id="msgInput" rows="1" placeholder="اكتب حاجة ليها…" autocomplete="off"></textarea>
+    <button class="msgSend" id="msgSend" type="button" aria-label="ابعتها">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z" fill="currentColor"/></svg>
+    </button>
+  </div>
 
   <nav class="dock" id="dock">
     <button data-go="home" class="on" type="button">

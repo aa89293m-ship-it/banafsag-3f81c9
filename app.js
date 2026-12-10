@@ -28,6 +28,8 @@
   async function boot() {
     paintParticles();
     applyAccent(localStorage.getItem('semsemty.accent') || 'a');
+    applyWall(localStorage.getItem('semsemty.wall') || 'w0');
+    applyFrame(localStorage.getItem('semsemty.frame') || 'f0');
     S.notif = localStorage.getItem('semsemty.notif') !== '0';
     startTicks();
     S.t0 = Date.now();
@@ -412,11 +414,17 @@
     $('#viewerX').addEventListener('click', function () { $('#viewer').hidden = true; });
     $('#viewer').addEventListener('click', function (e) { if (e.target.id === 'viewer') $('#viewer').hidden = true; });
     var maw = $('#meAvatarWrap'); if (maw) maw.addEventListener('click', function () { $('#fileAvatar').click(); });
+    var ms = $('#msgSend'); if (ms) ms.addEventListener('click', sendMsg);
+    var mi = $('#msgInput');
+    if (mi) {
+      mi.addEventListener('input', function () { mi.style.height = 'auto'; mi.style.height = Math.min(110, mi.scrollHeight) + 'px'; });
+      mi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } });
+    }
   }
 
   function go(tab) {
     S.tab = tab;
-    ['home', 'space', 'dates', 'gallery', 'voice', 'garden', 'settings'].forEach(function (k) {
+    ['home', 'space', 'dates', 'gallery', 'voice', 'msgs', 'garden', 'settings'].forEach(function (k) {
       var s = $('#scr-' + k); if (s) s.hidden = (k !== tab);
     });
     $$('#dock button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-go') === tab); });
@@ -426,6 +434,8 @@
     if (tab === 'dates') renderDates();
     if (tab === 'gallery') renderGallery();
     if (tab === 'voice') renderVoice();
+    if (tab === 'msgs') renderMsgs();
+    var mb = $('#msgBar'); if (mb) mb.hidden = (tab !== 'msgs');
     if (tab === 'garden') renderGarden();
     if (tab === 'settings') renderSettings();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1358,14 +1368,14 @@
     if (c) c.textContent = n ? ar(n) + ' حاجة' : 'لسه فاضية';
   }
   var SPACE_ACT = {
-    messages: function () { go('voice'); },
+    messages: function () { go('msgs'); },
     voicenote: function () { go('voice'); setTimeout(function () { var b = $('#btnRec'); if (b) b.click(); }, 420); },
     miss: function () { var b = $('#btnMiss'); if (b) b.click(); },
     hug: function () { var b = $('#btnHug'); if (b) b.click(); },
-    photos: function () { go('gallery'); },
-    videos: function () { go('gallery'); },
+    photos: function () { S.mediaTab = 'photo'; go('gallery'); },
+    videos: function () { S.mediaTab = 'video'; go('gallery'); },
     memories: function () { go('dates'); },
-    events: function () { go('dates'); setTimeout(function () { var b = $('#btnAddDate'); if (b) b.click(); }, 420); },
+    events: function () { upcomingSheet(); },
     garden: function () { go('garden'); },
     pet: function () {
       go('garden');
@@ -1374,15 +1384,10 @@
       }, 260);
     },
     status: function () { var b = $('#btnMood'); if (b) b.click(); },
-    counters: function () {
-      go('home');
-      setTimeout(function () {
-        var el2 = $('#daysNum'); if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 380);
-    },
-    themes: function () { go('settings'); },
-    walls: function () { go('settings'); },
-    frames: function () { go('settings'); },
+    counters: function () { countersSheet(); },
+    themes: function () { themesSheet(); },
+    walls: function () { wallsSheet(); },
+    frames: function () { framesSheet(); },
     settings: function () { go('settings'); }
   };
 
@@ -2589,6 +2594,169 @@
       navigator.serviceWorker.register('sw.js').catch(function () {});
     });
   }
+  /* ================= messaging center ================= */
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function clockOf(d) { return ar(d.getHours()) + ':' + ar(pad2(d.getMinutes())); }
+  function dayOf(d) {
+    var now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var dd = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var diff = Math.round((t0 - dd) / 86400000);
+    if (diff === 0) return 'النهارده';
+    if (diff === 1) return 'امبارح';
+    if (diff < 7 && diff > 0) return 'من ' + ar(diff) + ' أيام';
+    return ar(d.getDate()) + ' ' + ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][d.getMonth()];
+  }
+
+  function renderMsgs() {
+    var box = $('#msgList'); if (!box) return;
+    var msgs = (S.posts || []).filter(function (p) { return p.kind === 'text'; })
+      .slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+    box.innerHTML = '';
+    var c = $('#msgCount'); if (c) c.textContent = msgs.length ? (msgs.length === 1 ? 'رسالة واحدة' : msgs.length === 2 ? 'رسالتين' : ar(msgs.length) + ' رسائل') : 'لسه';
+    if (!msgs.length) {
+      var e = el('div', 'msgEmpty');
+      e.innerHTML = '<i>' + ic('bell', 28) + '</i><b>لسه مفيش كلام مكتوب</b><span>اكتب أول رسالة من تحت، وبتتحفظ على طول وبتوصلها.</span>';
+      box.appendChild(e);
+    } else {
+      var lastDay = '';
+      msgs.forEach(function (m) {
+        var d = new Date(m.created_at);
+        var dl = dayOf(d);
+        if (dl !== lastDay) { lastDay = dl; box.appendChild(el('div', 'msgDay', dl)); }
+        var mine = m.author_id === S.me;
+        var row = el('div', 'msgRow' + (mine ? ' msgRow--me' : ''));
+        var b = el('div', 'msgBub');
+        b.innerHTML = '<span class="msgBub__t">' + esc(m.body || '') + '</span>' +
+          '<em class="msgBub__m">' + clockOf(d) + (mine ? ' · انت' : ' · ' + esc(memberName(m.author_id))) + '</em>';
+        b.addEventListener('click', function () { msgSheet(m, mine); });
+        row.appendChild(b);
+        box.appendChild(row);
+      });
+    }
+    setTimeout(function () { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }, 80);
+  }
+
+  function msgSheet(m, mine) {
+    haptic(5);
+    var box = openSheet('<h3 class="sh">الرسالة</h3><p class="shSub">' + esc((m.body || '').slice(0, 120)) + '</p><div class="sheetOpts" id="msgOpts"></div>');
+    var g = box.querySelector('#msgOpts');
+    var cp = el('button', 'sheetOpt'); cp.type = 'button';
+    cp.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--a"></span><b>انسخ الكلام</b><i></i>';
+    cp.addEventListener('click', function () { closeSheet(); copy(m.body || '', 'اتنسخ'); });
+    g.appendChild(cp);
+    if (mine) {
+      var dl = el('button', 'sheetOpt'); dl.type = 'button';
+      dl.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--b"></span><b>امسح الرسالة</b><i>مش هترجع تاني</i>';
+      dl.addEventListener('click', function () {
+        armDelete(dl, function () { closeSheet(); delPost(m); });
+      });
+      g.appendChild(dl);
+    }
+  }
+
+  async function sendMsg() {
+    var inp = $('#msgInput'); if (!inp) return;
+    var v = (inp.value || '').trim();
+    if (!v) { toast('اكتب حاجة الأول'); inp.focus(); return; }
+    if (!S.space || !S.me) { toast('مش متصل بالمساحة'); return; }
+    var btn = $('#msgSend'); if (btn) btn.classList.add('is-busy');
+    var r = await db.from('posts').insert({ space_id: S.space.space_id, author_id: S.me, kind: 'text', body: v }).select().single();
+    if (btn) btn.classList.remove('is-busy');
+    if (r.error) { toast('مش قادر أبعت، جرّب تاني'); return; }
+    inp.value = ''; inp.style.height = '';
+    haptic(8);
+    await loadPosts();
+    renderMsgs(); renderSpace();
+    toast('وصلت');
+  }
+
+  /* ================= real sheets behind the launcher ================= */
+  function upcomingSheet() {
+    var ups = upcomingItems();
+    var html = '<h3 class="sh">اللي جاي</h3>';
+    if (!ups.length) html += '<p class="shSub">مفيش مناسبات لسه. ضيف تاريخ وهتلاقيه هنا بالعد التنازلي.</p>';
+    var box = openSheet(html + '<div class="sheetOpts" id="upOpts"></div>');
+    var g = box.querySelector('#upOpts');
+    ups.slice(0, 8).forEach(function (u) {
+      var b = el('button', 'sheetOpt'); b.type = 'button';
+      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--a"></span><b>' + esc(u.d.title) + '</b><i>' +
+        (u.days === 0 ? 'النهارده' : 'فاضل ' + ar(u.days) + ' يوم') + '</i>';
+      b.addEventListener('click', function () { closeSheet(); go('dates'); });
+      g.appendChild(b);
+    });
+    if (!ups.length) {
+      var add = el('button', 'sheetOpt'); add.type = 'button';
+      add.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--b"></span><b>ضيف تاريخ</b><i>من هنا</i>';
+      add.addEventListener('click', function () { closeSheet(); dateSheet(); });
+      g.appendChild(add);
+    }
+  }
+
+  function countersSheet() {
+    var ds = S.dates || [];
+    var box = openSheet('<h3 class="sh">العدادات</h3><div class="sheetOpts" id="cntOpts"></div>');
+    var g = box.querySelector('#cntOpts');
+    if (!ds.length) {
+      var add = el('button', 'sheetOpt'); add.type = 'button';
+      add.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--a"></span><b>مفيش عدادات لسه</b><i>اضغط لتضيف تاريخ</i>';
+      add.addEventListener('click', function () { closeSheet(); dateSheet(); });
+      g.appendChild(add); return;
+    }
+    ds.forEach(function (d) {
+      var v = dateValue(d);
+      var b = el('button', 'sheetOpt'); b.type = 'button';
+      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--' + (d.mode === 'until' ? 'b' : 'a') + '"></span>' +
+        '<b>' + esc(d.title) + '</b><i>' + esc(v.num) + ' ' + (d.mode === 'until' ? 'يوم فاضل' : 'يوم') + '</i>';
+      b.addEventListener('click', function () { closeSheet(); dateSheet(d); });
+      g.appendChild(b);
+    });
+  }
+
+  function themesSheet() {
+    var cur = localStorage.getItem('semsemty.accent') || 'a';
+    var box = openSheet('<h3 class="sh">لون المساحة</h3><p class="shSub">بيتغير على الجهاز ده بس.</p><div class="sheetOpts" id="thOpts"></div>');
+    var g = box.querySelector('#thOpts');
+    [['a', 'بنفسجي', '#a855f7'], ['b', 'سماوي', '#8b5cf6'], ['c', 'وردي', '#d946ef'], ['d', 'نيلي', '#6366f1']].forEach(function (p) {
+      var b = el('button', 'sheetOpt' + (cur === p[0] ? ' on' : '')); b.type = 'button';
+      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--' + p[0] + '"></span><b>' + esc(p[1]) + '</b>' + (cur === p[0] ? '<i>مختار</i>' : '');
+      b.addEventListener('click', function () { haptic(6); applyAccent(p[0]); closeSheet(); toast('اللون اتغير'); });
+      g.appendChild(b);
+    });
+  }
+
+  function applyWall(k) {
+    document.body.setAttribute('data-wall', k || 'w0');
+    localStorage.setItem('semsemty.wall', k || 'w0');
+  }
+  function applyFrame(k) {
+    document.body.setAttribute('data-frame', k || 'f0');
+    localStorage.setItem('semsemty.frame', k || 'f0');
+  }
+
+  function wallsSheet() {
+    var cur = localStorage.getItem('semsemty.wall') || 'w0';
+    var box = openSheet('<h3 class="sh">خلفية الصفحة</h3><p class="shSub">بتتغير على الجهاز ده بس.</p><div class="sheetOpts" id="wlOpts"></div>');
+    var g = box.querySelector('#wlOpts');
+    [['w0', 'الأصلية', 'w1'], ['w1', 'بنفسجي غامق', 'w1'], ['w2', 'نبيتي', 'w2'], ['w3', 'لبني ليلي', 'w3'], ['w4', 'رمادي هادي', 'w4']].forEach(function (p) {
+      var b = el('button', 'sheetOpt' + (cur === p[0] ? ' on' : '')); b.type = 'button';
+      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--' + p[2] + '"></span><b>' + esc(p[1]) + '</b>' + (cur === p[0] ? '<i>مختارة</i>' : '');
+      b.addEventListener('click', function () { haptic(6); applyWall(p[0] === 'w0' ? 'w0' : p[0]); closeSheet(); toast('الخلفية اتغيرت'); });
+      g.appendChild(b);
+    });
+  }
+
+  function framesSheet() {
+    var cur = localStorage.getItem('semsemty.frame') || 'f0';
+    var box = openSheet('<h3 class="sh">إطار الصور</h3><p class="shSub">بيبان على الصور في كل الشاشات.</p><div class="sheetOpts" id="frOpts"></div>');
+    var g = box.querySelector('#frOpts');
+    [['f0', 'من غير إطار', 'f3'], ['f1', 'بنفسجي رفيع', 'f1'], ['f2', 'وردي سميك', 'f2'], ['f3', 'متقطع', 'f3']].forEach(function (p) {
+      var b = el('button', 'sheetOpt' + (cur === p[0] ? ' on' : '')); b.type = 'button';
+      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--' + p[2] + '"></span><b>' + esc(p[1]) + '</b>' + (cur === p[0] ? '<i>مختار</i>' : '');
+      b.addEventListener('click', function () { haptic(6); applyFrame(p[0]); closeSheet(); toast('الإطار اتغير'); });
+      g.appendChild(b);
+    });
+  }
+
 })();
 
 /* perf: stop every animation while the app is backgrounded */
@@ -2596,4 +2764,5 @@
   var root=document.documentElement;
   function sync(){root.classList.toggle('is-hidden',!!document.hidden);}
   document.addEventListener('visibilitychange',sync);sync();
-}catch(e){}})();
+}catch(e){}
+})();

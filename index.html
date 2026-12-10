@@ -360,6 +360,35 @@
   </nav>
 </div>
 
+<div class="cam" id="cam" hidden>
+  <div class="cam__live" id="camLive">
+    <video id="camVideo" playsinline autoplay muted></video>
+    <div class="cam__grid" aria-hidden="true"></div>
+    <div class="cam__focus" id="camFocus" aria-hidden="true"></div>
+    <div class="cam__top">
+      <button class="cam__b" id="camClose" type="button" aria-label="اقفل الكاميرا">✕</button>
+      <div class="cam__topr">
+        <button class="cam__b" id="camTorch" type="button" hidden>فلاش</button>
+        <button class="cam__b" id="camFlip" type="button">اقلب</button>
+      </div>
+    </div>
+    <input class="cam__zoom" id="camZoom" type="range" min="1" max="4" step="0.1" value="1" hidden aria-label="زووم">
+    <div class="cam__bot">
+      <button class="cam__lib" id="camLib" type="button">من المعرض</button>
+      <button class="cam__shutter" id="camShutter" type="button" aria-label="صوّر"><i></i></button>
+      <span class="cam__spacer"></span>
+    </div>
+  </div>
+  <div class="cam__rev" id="camReview" hidden>
+    <img id="camShotImg" alt="">
+    <div class="cam__revbar">
+      <button class="cam__rb" id="camRetake" type="button">صوّر تاني</button>
+      <span class="cam__meta" id="camShotMeta"></span>
+      <button class="cam__rb cam__rb--ok" id="camUse" type="button">استخدمها</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="sheet" hidden><div class="sheet__box" id="sheetBox"></div></div>
 <div class="viewer" id="viewer" hidden>
   <button class="viewer__x" id="viewerX" type="button">✕</button>

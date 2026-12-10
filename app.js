@@ -414,6 +414,7 @@
     $('#viewerX').addEventListener('click', function () { $('#viewer').hidden = true; });
     $('#viewer').addEventListener('click', function (e) { if (e.target.id === 'viewer') $('#viewer').hidden = true; });
     var maw = $('#meAvatarWrap'); if (maw) maw.addEventListener('click', function () { $('#fileAvatar').click(); });
+    bindCam();
     var ms = $('#msgSend'); if (ms) ms.addEventListener('click', sendMsg);
     var mi = $('#msgInput');
     if (mi) {
@@ -781,7 +782,10 @@
     });
   }
 
-  function pickCover() { S.coverPending = true; $('#filePhoto').click(); }
+  function pickCover() {
+    S.coverPending = true;
+    if (camSupported()) openCam(); else $('#filePhoto').click();
+  }
 
   function confirmCoverRemove() {
     var b = $('#btnCoverDel');
@@ -1123,12 +1127,14 @@
     var box = openSheet(
       '<p class="sheet__t">ضيف حاجة</p>' +
       '<p class="sheet__s">الصورة بتتحول لحجم مناسب لوحدها، والفيديو لحد ٤٥ ميجا.</p>' +
-      '<button class="btn" id="upPhoto" type="button">صورة</button>' +
+      '<button class="btn" id="upPhoto" type="button">صوّر بالكاميرا</button>' +
+      '<button class="btn btn--ghost" id="upLib" type="button">من المعرض</button>' +
       '<button class="btn btn--ghost" id="upVideo" type="button">فيديو</button>' +
       '<button class="btn btn--ghost" id="upCancel" type="button">إلغاء</button>'
     );
     box.querySelector('#upCancel').addEventListener('click', closeSheet);
-    box.querySelector('#upPhoto').addEventListener('click', function () { S.uploadAlbum = S.album === 'all' ? null : S.album; closeSheet(); $('#filePhoto').click(); });
+    box.querySelector('#upPhoto').addEventListener('click', function () { S.uploadAlbum = S.album === 'all' ? null : S.album; S.coverPending = false; closeSheet(); openCam(); });
+    box.querySelector('#upLib').addEventListener('click', function () { S.uploadAlbum = S.album === 'all' ? null : S.album; S.coverPending = false; closeSheet(); $('#filePhoto').click(); });
     box.querySelector('#upVideo').addEventListener('click', function () { S.uploadAlbum = S.album === 'all' ? null : S.album; closeSheet(); $('#fileVideo').click(); });
   }
 
@@ -1136,7 +1142,7 @@
     var f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f || !S.space) return;
     try {
-      var out = await shrink(f, 1600, .86);
+      var out = await shrink(f, 2400, .92);
       if (S.coverPending) { await setCover(out.blob, out.type); S.coverPending = false; return; }
       await post('photo', out.blob, out.type, null, null);
       toast('وصلت');
@@ -2594,6 +2600,163 @@
       navigator.serviceWorker.register('sw.js').catch(function () {});
     });
   }
+
+  /* ================= camera ================= */
+  var CAM = { stream: null, track: null, caps: {}, facing: 'environment', torch: false, shot: null };
+
+  function camSupported() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+
+  async function openCam() {
+    if (!camSupported()) { $('#filePhoto').click(); return; }
+    var box = $('#cam');
+    box.hidden = false;
+    document.body.style.overflow = 'hidden';
+    try {
+      await camStart();
+    } catch (e) {
+      box.hidden = true;
+      document.body.style.overflow = '';
+      toast('محتاج إذن الكاميرا');
+      $('#filePhoto').click();
+    }
+  }
+
+  async function camStart() {
+    camStop();
+    var v = $('#camVideo');
+    var stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: CAM.facing,
+        width: { ideal: 4096 }, height: { ideal: 3072 },
+        frameRate: { ideal: 30 }
+      }
+    });
+    CAM.stream = stream;
+    CAM.track = stream.getVideoTracks()[0];
+    CAM.caps = (CAM.track && CAM.track.getCapabilities) ? CAM.track.getCapabilities() : {};
+    v.srcObject = stream;
+    try { await v.play(); } catch (e) {}
+    try {
+      if (CAM.caps.focusMode && CAM.caps.focusMode.indexOf('continuous') > -1) {
+        await CAM.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    } catch (e) {}
+    var z = $('#camZoom');
+    if (z) {
+      if (CAM.caps.zoom) {
+        z.hidden = false;
+        z.min = CAM.caps.zoom.min; z.max = CAM.caps.zoom.max; z.step = 0.1; z.value = CAM.caps.zoom.min;
+      } else { z.hidden = true; }
+    }
+    var tf = $('#camTorch'); if (tf) { tf.hidden = !CAM.caps.torch; tf.classList.remove('on'); CAM.torch = false; }
+  }
+
+  function camStop() {
+    if (CAM.stream) { CAM.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); }
+    CAM.stream = null; CAM.track = null;
+  }
+
+  function closeCam() {
+    camStop();
+    var box = $('#cam'); if (box) box.hidden = true;
+    document.body.style.overflow = '';
+    var lv = $('#camLive'), rv = $('#camReview');
+    if (lv) lv.hidden = false; if (rv) rv.hidden = true;
+    var im = $('#camShotImg'); if (im && im.src) { URL.revokeObjectURL(im.src); im.removeAttribute('src'); }
+    CAM.shot = null;
+  }
+
+  async function camFocusAt(clientX, clientY) {
+    var ring = $('#camFocus');
+    if (ring) {
+      ring.style.left = clientX + 'px'; ring.style.top = clientY + 'px';
+      ring.classList.remove('on'); void ring.offsetWidth; ring.classList.add('on');
+      setTimeout(function () { ring.classList.remove('on'); }, 900);
+    }
+    if (!CAM.track || !CAM.caps.focusMode) return;
+    var v = $('#camVideo');
+    if (!v.videoWidth) return;
+    var r = v.getBoundingClientRect();
+    var x = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    var y = Math.min(1, Math.max(0, (clientY - r.top) / r.height));
+    try {
+      await CAM.track.applyConstraints({ advanced: [{ pointsOfInterest: [{ x: x, y: y }], focusMode: 'single-shot' }] });
+    } catch (e) {}
+    try {
+      await CAM.track.applyConstraints({ advanced: [{ exposureMode: 'continuous' }] });
+    } catch (e) {}
+  }
+
+  async function camShoot() {
+    var v = $('#camVideo');
+    if (!v || !v.videoWidth) return toast('الكاميرا لسه بتفتح');
+    var c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    var ctx = c.getContext('2d');
+    if (CAM.facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    var blob = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.95); });
+    if (!blob) return toast('مش قادر أصوّر');
+    CAM.shot = { blob: blob, w: c.width, h: c.height };
+    $('#camShotImg').src = URL.createObjectURL(blob);
+    $('#camShotMeta').textContent = ar(c.width) + ' × ' + ar(c.height);
+    $('#camLive').hidden = true;
+    $('#camReview').hidden = false;
+    haptic(14);
+  }
+
+  async function camUse() {
+    if (!CAM.shot) return;
+    var blob = CAM.shot.blob;
+    closeCam();
+    if (!S.space) return;
+    toast('برفع الصورة…');
+    try {
+      var out = await shrink(blob, 2400, .92);
+      if (S.coverPending) { await setCover(out.blob, out.type); S.coverPending = false; return; }
+      await post('photo', out.blob, out.type, null, null);
+      toast('وصلت');
+    } catch (e) { toast('مش قادر أرفع الصورة'); }
+  }
+
+  function bindCam() {
+    var by = function (id) { return document.getElementById(id); };
+    if (by('camClose')) by('camClose').addEventListener('click', closeCam);
+    if (by('camShutter')) by('camShutter').addEventListener('click', camShoot);
+    if (by('camRetake')) by('camRetake').addEventListener('click', function () {
+      CAM.shot = null;
+      var im = $('#camShotImg'); if (im && im.src) { URL.revokeObjectURL(im.src); im.removeAttribute('src'); }
+      $('#camReview').hidden = true; $('#camLive').hidden = false;
+    });
+    if (by('camUse')) by('camUse').addEventListener('click', camUse);
+    if (by('camLib')) by('camLib').addEventListener('click', function () { closeCam(); $('#filePhoto').click(); });
+    if (by('camFlip')) by('camFlip').addEventListener('click', async function () {
+      CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment';
+      haptic(6);
+      try { await camStart(); } catch (e) { toast('مش قادر أقلب الكاميرا'); }
+    });
+    if (by('camTorch')) by('camTorch').addEventListener('click', async function () {
+      CAM.torch = !CAM.torch;
+      try {
+        await CAM.track.applyConstraints({ advanced: [{ torch: CAM.torch }] });
+        by('camTorch').classList.toggle('on', CAM.torch);
+      } catch (e) { toast('الفلاش مش متاح'); }
+    });
+    var z = by('camZoom');
+    if (z) z.addEventListener('input', async function () {
+      try { await CAM.track.applyConstraints({ advanced: [{ zoom: Number(z.value) }] }); } catch (e) {}
+    });
+    var v = by('camVideo');
+    if (v) v.addEventListener('pointerdown', function (e) { camFocusAt(e.clientX, e.clientY); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && CAM.stream) camStop();
+      else if (!document.hidden && !$('#cam').hidden) camStart().catch(function () {});
+    });
+  }
+
   /* ================= messaging center ================= */
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function clockOf(d) { return ar(d.getHours()) + ':' + ar(pad2(d.getMinutes())); }

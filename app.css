@@ -2036,7 +2036,7 @@ body[data-motion="calm"] .loveScene.run .cat--grey,body[data-motion="calm"] .lov
 body[data-motion="calm"] .loveScene.run .tail,body[data-motion="calm"] .loveScene.run .tail2,
 body[data-motion="calm"] .loveScene.run .loveHeart{animation-duration:9s !important;animation-iteration-count:infinite !important}
 body[data-motion="off"] .loveScene.run *{animation:none !important}
-body[data-mood="day"] .loveScene{background:radial-gradient(120% 100% at 50% 120%,rgba(168,85,247,.16),rgba(255,255,255,.6) 62%),#f7f2ff;
+body[data-mood="day"] .loveScene{background:radial-gradient(120% 100% at 50% 120%,rgba(168,85,247,.16),rgba(255,255,255,.55) 62%),#ebe1fa;
   border-color:rgba(70,35,110,.14)}
 body[data-mood="day"] .loveReplay{background:rgba(255,255,255,.8);border-color:rgba(70,35,110,.16);color:#4b3568}
 .lk__pad button{height:56px}

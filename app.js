@@ -475,7 +475,7 @@
     if (tab === 'voice') renderVoice();
     if (tab === 'msgs') renderMsgs();
     var mb = $('#msgBar'); if (mb) mb.hidden = (tab !== 'msgs');
-    if (tab === 'garden') renderGarden();
+    if (tab === 'garden') renderGarden(); else stopGarden();
     if (tab === 'orbit') startOrbit();
     else stopOrbit();
     if (tab === 'stars') startStars();
@@ -2963,6 +2963,8 @@
     chev: '<path d="M9.6 5.6 16 12l-6.4 6.4"/>',
     plus: '<path d="M12 5.2v13.6M5.2 12h13.6"/>',
     drop: '<path d="M12 3.6c3.4 3.6 5.6 6.4 5.6 9.4A5.6 5.6 0 0 1 6.4 13c0-3 2.2-5.8 5.6-9.4Z"/>',
+    sound: '<path d="M4.6 9.4h3L12 5.6v12.8L7.6 14.6h-3Z"/><path d="M15.6 9.4a4 4 0 0 1 0 5.2M18.2 7a7.6 7.6 0 0 1 0 10"/>',
+    mute: '<path d="M4.6 9.4h3L12 5.6v12.8L7.6 14.6h-3Z"/><path d="m16.2 9.8 4.2 4.4M20.4 9.8l-4.2 4.4"/>',
     clock: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.2 2"/>',
     db: '<ellipse cx="12" cy="6.4" rx="7.4" ry="3"/><path d="M4.6 6.4v11.2c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3V6.4"/><path d="M4.6 12c0 1.7 3.3 3 7.4 3s7.4-1.3 7.4-3"/>'
   };
@@ -3289,6 +3291,238 @@
       '<path d="M12 6.4v8" stroke="#3b1257" stroke-width="1.3" stroke-linecap="round"/></svg>';
   }
 
+  /* ---------- garden: the living flower (canvas) ---------- */
+  var G_CYCLE = 48;
+  var gAnim = { raf: 0, audio: null, replay: 0, hits: [], cv: null, ctx: null, onResize: null, chip: null };
+
+  function gardenStart() {
+    var s = counterStart();
+    if (!s && S.space && S.space.created_at) { s = new Date(S.space.created_at); if (isNaN(s.getTime())) s = null; }
+    return s;
+  }
+  function gardenDays() {
+    var s = gardenStart();
+    return s ? Math.max(0, Math.floor((Date.now() - s.getTime()) / 86400000)) : 0;
+  }
+  function gsmooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  function flowerPhase(day) {
+    var p = (((day % G_CYCLE) + G_CYCLE) % G_CYCLE) / G_CYCLE;
+    var grow = gsmooth(0.0, 0.1, p);
+    var bloom = gsmooth(0.04, 0.2, p) * (1 - gsmooth(0.9, 1, p) * 0.92);
+    var wilt = gsmooth(0.9, 1, p);
+    var label = p < 0.06 ? 'بتطلع' : p < 0.16 ? 'بتكبر' : p < 0.9 ? 'مزهرة' : 'بتذبل';
+    return { p: p, grow: grow, bloom: bloom, wilt: wilt, label: label };
+  }
+
+  function hslRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    return Math.round((r + m) * 255) + ',' + Math.round((g + m) * 255) + ',' + Math.round((b + m) * 255);
+  }
+
+  var G_SPR = {};
+  function gsp(rgb) {
+    var c = document.createElement('canvas'); c.width = c.height = 32;
+    var x = c.getContext('2d');
+    var g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(' + rgb + ',1)');
+    g.addColorStop(.3, 'rgba(' + rgb + ',.6)');
+    g.addColorStop(.62, 'rgba(' + rgb + ',.18)');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    return c;
+  }
+  function gpal(hue, night) {
+    var k = hue + '|' + (night ? 'n' : 'd');
+    if (G_SPR[k]) return G_SPR[k];
+    var o = night
+      ? { stem: gsp('126,245,208'), leaf: gsp('94,234,212'), petal: gsp(hslRgb(hue, 96, 62)), pink: gsp(hslRgb(hue + 12, 100, 78)), core: gsp('255,244,255') }
+      : { stem: gsp('31,132,102'), leaf: gsp('24,110,84'), petal: gsp(hslRgb(hue, 84, 40)), pink: gsp(hslRgb(hue + 10, 88, 52)), core: gsp(hslRgb(hue, 74, 24)) };
+    return (G_SPR[k] = o);
+  }
+  function gdot(ctx, spr, x, y, s, a) {
+    if (a <= 0.01 || s <= 0.1) return;
+    ctx.globalAlpha = a > 1 ? 1 : a;
+    ctx.drawImage(spr, x - s, y - s, s * 2, s * 2);
+  }
+
+  /* one flower: stem, leaves, a bloom that opens ring by ring, and wilts */
+  function drawFlower(ctx, sp, cx, baseY, h, ph, t, night, seed, small) {
+    var grow = ph.grow, bloom = ph.bloom, wilt = ph.wilt;
+    var HH = h * (0.2 + 0.8 * grow);
+    if (HH < 3) return;
+    var sway = (small ? 2.4 : 5) + (small ? 4 : 13) * grow;
+    var topX = cx, topY = baseY - HH;
+    var n = small ? 34 : 92, i, u, x, y;
+    for (i = 0; i <= n; i++) {
+      u = i / n;
+      y = baseY - HH * u;
+      x = cx + Math.sin(u * 2.1 + t * 0.85 + seed) * sway * u * u;
+      gdot(ctx, sp.stem, x, y, (small ? 3 : 5.4) * (1 - u * 0.3), (night ? 0.92 : 0.95) * (0.55 + u * 0.45));
+      if (u > 0.95) { topX = x; topY = y; }
+    }
+    var leafAt = [0.28, 0.48, 0.66];
+    for (var L = 0; L < leafAt.length; L++) {
+      var lu = leafAt[L];
+      if (grow < lu - 0.02) continue;
+      var ly = baseY - HH * lu;
+      var lx = cx + Math.sin(lu * 2.1 + t * 0.85 + seed) * sway * lu * lu;
+      var dir = L % 2 ? 1 : -1;
+      var ll = (small ? 7 : 19) * (0.5 + grow * 0.7);
+      for (var k = 0; k <= 9; k++) {
+        var ku = k / 9;
+        gdot(ctx, sp.leaf, lx + dir * ll * ku, ly - Math.sin(ku * Math.PI) * ll * 0.62 - ku * ll * 0.12,
+          (small ? 2.2 : 3.6) * (1 - ku * 0.45), (night ? 0.62 : 0.85) * (1 - wilt * 0.7));
+      }
+    }
+    if (bloom > 0.02 && wilt < 0.995) {
+      var fade = 1 - wilt;
+      var br = (small ? 13 : 36) * bloom * (1 + wilt * 0.4);
+      var rings = small ? 2 : 4, per = small ? 7 : 8, pts = small ? 3 : 6;
+      for (var r = 0; r < rings; r++) {
+        var rr = br * (0.34 + r * 0.3);
+        var spr = r < rings - 1 ? sp.petal : sp.pink;
+        for (var a = 0; a < per; a++) {
+          var ang = (a / per) * Math.PI * 2 + r * 0.52 + seed * 0.7;
+          var open = bloom * (1 + Math.sin(t * 1.1 + a + r) * 0.045);
+          for (var q = 0; q < pts; q++) {
+            var qu = pts > 1 ? q / (pts - 1) : 0;
+            var rad = rr * (0.72 + qu * 0.48) * open;
+            var wx = topX + Math.cos(ang) * rad * 1.18;
+            var wy = topY - Math.sin(ang) * rad * 0.92;
+            if (wilt > 0) {
+              wy += wilt * (small ? 14 : 40) * (0.35 + qu * 1.1) * (0.6 + 0.4 * Math.sin(a + r));
+              wx += wilt * Math.cos(ang) * (small ? 12 : 30) * qu;
+            }
+            gdot(ctx, spr, wx, wy, (small ? 2.8 : 5.2) * (1 - qu * 0.2) * (1 - wilt * 0.55), (night ? 0.88 : 0.92) * fade * (1 - qu * 0.22));
+          }
+        }
+      }
+      var coreN = small ? 5 : 11;
+      for (var c2 = 0; c2 < coreN; c2++) {
+        var ca = (c2 / coreN) * Math.PI * 2 + t * 0.5;
+        gdot(ctx, sp.core, topX + Math.cos(ca) * br * 0.19, topY + Math.sin(ca) * br * 0.15,
+          (small ? 3 : 5.4) * bloom * (1 - wilt * 0.4), (night ? 0.92 : 0.85) * fade);
+      }
+    }
+  }
+
+  function stopGarden() {
+    if (gAnim.raf) { cancelAnimationFrame(gAnim.raf); gAnim.raf = 0; }
+    if (gAnim.onResize && gAnim.cv) { window.removeEventListener('resize', gAnim.onResize); gAnim.onResize = null; }
+    gardenMusic(false);
+  }
+
+  function startGarden(cv, list) {
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var night = nightOn();
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = 0, H = 0;
+    function size() {
+      var r = cv.getBoundingClientRect();
+      W = Math.max(1, Math.round(r.width));
+      H = Math.max(1, Math.round(r.height));
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    size();
+    gAnim.cv = cv;
+    gAnim.onResize = function () { size(); };
+    window.addEventListener('resize', gAnim.onResize);
+    var t0 = performance.now();
+    var hits = gAnim.hits; hits.length = 0;
+
+    function frame(now) {
+      if (S.tab !== 'garden') { gAnim.raf = 0; return; }
+      var t = (now - t0) / 1000;
+      var ph = flowerPhase(gardenDays());
+      if (gAnim.replay) {
+        var rp = Math.min(1, (now - gAnim.replay) / 11000);
+        ph = flowerPhase(rp * G_CYCLE);
+        if (gAnim.chip) gAnim.chip.innerHTML = '<b>بتتعاد من الأول</b> · ' + ph.label;
+        if (rp >= 1) { gAnim.replay = 0; paintChip(ph); }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = night ? 'lighter' : 'source-over';
+      var baseY = H * 0.885;
+      hits.length = 0;
+      for (var pi = 0; pi < (list || []).length; pi++) {
+        var p = list[pi];
+        var px = W * Math.min(0.94, Math.max(0.06, Number(p.x) / 100));
+        var py = H * (0.74 + (Math.min(100, Math.max(50, Number(p.y) || 80)) - 60) / 30 * 0.15);
+        var spp = gpal(Number(p.hue) || 300, night);
+        drawFlower(ctx, spp, px, py, H * 0.2, ph, t, night, pi * 1.9, true);
+        hits.push({ x: px, y: py - H * 0.1, r: 24, item: p });
+      }
+      drawFlower(ctx, gpal(310, night), W * 0.5, baseY, H * 0.6, ph, t, night, 1.7, false);
+      ctx.globalAlpha = 1;
+      gAnim.raf = requestAnimationFrame(frame);
+    }
+    gAnim.raf = requestAnimationFrame(frame);
+
+    function paintChip(ph) {
+      if (!gAnim.chip) return;
+      gAnim.chip.innerHTML = 'اليوم <b>' + ar(gardenDays()) + '</b> · ' + ph.label;
+    }
+    paintChip(flowerPhase(gardenDays()));
+
+    cv.addEventListener('pointerdown', function (ev) {
+      var r = cv.getBoundingClientRect();
+      var x = ev.clientX - r.left, y = ev.clientY - r.top;
+      var best = null, bd = 1e9;
+      for (var i = 0; i < hits.length; i++) {
+        var d = Math.hypot(hits[i].x - x, hits[i].y - y);
+        if (d < hits[i].r && d < bd) { bd = d; best = hits[i]; }
+      }
+      if (best) { haptic(6); plantSheet(best.item); return; }
+      if (y > H * 0.16 && Math.abs(x - W * 0.5) < W * 0.3) {
+        haptic(8); gAnim.replay = performance.now();
+      }
+    });
+  }
+
+  /* ---------- garden: ambient sound, off until asked ---------- */
+  function gardenMusic(want) {
+    var a = gAnim.audio;
+    if (!want) {
+      if (a && a.on) {
+        a.on = false;
+        try { a.master.gain.cancelScheduledValues(a.ac.currentTime); a.master.gain.linearRampToValueAtTime(0, a.ac.currentTime + 0.5); } catch (e) { }
+      }
+      return false;
+    }
+    if (!a) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      var ac = new AC();
+      var master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+      var filt = ac.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 820; filt.Q.value = 0.7;
+      filt.connect(master);
+      var notes = [110, 146.83, 164.81, 220, 277.18];
+      notes.forEach(function (f, i) {
+        var o = ac.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine';
+        o.frequency.value = f * (1 + (i - 2) * 0.0014);
+        var g = ac.createGain(); g.gain.value = 0.2 / (i + 1.4);
+        var lfo = ac.createOscillator(); lfo.frequency.value = 0.05 + i * 0.013;
+        var lg = ac.createGain(); lg.gain.value = g.gain.value * 0.55;
+        lfo.connect(lg); lg.connect(g.gain); lfo.start();
+        o.connect(g); g.connect(filt); o.start();
+      });
+      var f2 = ac.createOscillator(); f2.frequency.value = 0.035;
+      var f2g = ac.createGain(); f2g.gain.value = 260; f2.connect(f2g); f2g.connect(filt.frequency); f2.start();
+      a = gAnim.audio = { ac: ac, master: master, on: false };
+    }
+    if (a.ac.state === 'suspended') a.ac.resume();
+    a.on = true;
+    a.master.gain.cancelScheduledValues(a.ac.currentTime);
+    a.master.gain.linearRampToValueAtTime(0.2, a.ac.currentTime + 1.6);
+    return true;
+  }
+
   function renderGarden() {
     var st = $('#gardenStage'); if (!st) return;
     var pb = $('#btnPlant'); if (pb) pb.hidden = $('#petView') ? !$('#petView').hidden : false;
@@ -3357,9 +3591,12 @@
     if (gcount >= 10) decor.innerHTML += decorLanterns();
     st.appendChild(decor);
 
-    var tr = el('div', 'garden__tree');
-    tr.innerHTML = treeSvg();
-    st.appendChild(tr);
+    var chip = el('div', 'gstageChip');
+    st.appendChild(chip);
+    gAnim.chip = chip;
+    var cv = el('canvas', 'garden__canvas');
+    cv.setAttribute('aria-label', 'شجرة الحب');
+    st.appendChild(cv);
 
     var toggle = el('button', 'gbtn');
     toggle.type = 'button';
@@ -3379,32 +3616,32 @@
     waterBtn.addEventListener('click', function () { waterGarden(st, waterBtn); });
     st.appendChild(waterBtn);
 
+    var mus = el('button', 'gbtn gbtn--music' + (gAnim.audio && gAnim.audio.on ? ' is-on' : ''));
+    mus.type = 'button';
+    mus.setAttribute('aria-label', 'صوت الحديقة');
+    mus.setAttribute('aria-pressed', gAnim.audio && gAnim.audio.on ? 'true' : 'false');
+    mus.innerHTML = ic(gAnim.audio && gAnim.audio.on ? 'sound' : 'mute', 17);
+    mus.addEventListener('click', function () {
+      haptic(6);
+      var on = !(gAnim.audio && gAnim.audio.on);
+      var ok = gardenMusic(on);
+      if (!ok) { toast('الصوت مش شغال على الجهاز ده'); return; }
+      mus.classList.toggle('is-on', on);
+      mus.setAttribute('aria-pressed', on ? 'true' : 'false');
+      mus.innerHTML = ic(on ? 'sound' : 'mute', 17);
+    });
+    st.appendChild(mus);
+
     if (wateredRecently()) st.classList.add('is-watered');
 
     var list = S.garden || [];
     if (!list.length) {
-      var e = el('div', 'gempty');
-      e.innerHTML = '<i class="gempty__ic">' + ic('flower', 34) + '</i>' +
-        '<b>الحديقة لسه فاضية</b><span>ازرع أول وردة، وهتظهر عندها على طول</span>';
-      st.appendChild(e);
-      renderUnlocks();
-      return;
+      var eh = el('div', 'ghint ghint--in');
+      eh.textContent = 'دوس على الزراعة وازرع أول وردة جنبها';
+      st.appendChild(eh);
     }
-    list.forEach(function (p, idx) {
-      var w = p.kind === 'tree' ? 96 : p.kind === 'star' ? 40 : p.kind === 'heart' ? 48 : 64;
-      var d = el('div', 'plant' + (p.kind === 'tree' ? ' plant--tree' : ''));
-      d.style.left = Number(p.x) + '%';
-      d.style.top = Number(p.y) + '%';
-      d.style.animationDelay = (Math.random() * 3).toFixed(2) + 's, ' + (idx * 0.12).toFixed(2) + 's';
-      d.innerHTML = plantSvg(p.kind, p.hue, w) + (p.note ? '<span class="plant__note">' + esc(p.note) + '</span>' : '');
-      d.addEventListener('click', function () {
-        haptic(6);
-        if (p.note) { d.classList.toggle('show'); return; }
-        plantSheet(p);
-      });
-      st.appendChild(d);
-    });
     renderUnlocks();
+    startGarden(cv, list);
   }
 
   /* ---------- garden: scenery, water, unlockables ---------- */

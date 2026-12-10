@@ -2092,7 +2092,7 @@ body[data-mood="day"] .ringBtn--ghost{background:rgba(255,255,255,.9);border-col
 .phPrev img{display:block;width:100%;height:auto;max-height:220px;object-fit:cover}
 .phDel{color:#fda4af;border-color:rgba(251,113,133,.3);background:rgba(225,29,72,.12)}
 
-/* ================= home wordmark: latin, small, alive ================= */
+/* ========= home wordmark: latin, small, alive ================= */
 .photoCard__mark{opacity:1!important;letter-spacing:0!important}
 .photoCard__mark span{
   font-family:'Cairo',system-ui,sans-serif!important;
@@ -2115,3 +2115,24 @@ body[data-mood="day"] .ringBtn--ghost{background:rgba(255,255,255,.9);border-col
 body[data-motion="off"] .photoCard__mark span,
 body[data-mood="day"] .photoCard__mark span{animation:none!important}
 @media (prefers-reduced-motion:reduce){.photoCard__mark span{animation:none!important}}
+=======
+/* home photo full-bleed */
+.photoCard{padding:0;margin:0}
+.photoCard__frame{border-radius:0}
+.photoCard__frame::after{border-radius:0}
+
+/* ================= garden: living flower ================= */
+.garden__canvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;touch-action:manipulation;display:block}
+.gstageChip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;
+  display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:99px;
+  font-size:10.5px;font-weight:800;color:#f3e8ff;background:rgba(10,5,18,.55);
+  border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(10px);white-space:nowrap}
+.gstageChip b{color:#fff;font-size:11px;font-weight:800}
+.garden--day .gstageChip{background:rgba(255,255,255,.66);color:#3b1257;border-color:rgba(120,60,160,.22)}
+.garden--day .gstageChip b{color:#2a0f45}
+.gbtn--music{top:12px;inset-inline-start:12px;margin-top:92px}
+.gbtn.is-on{background:linear-gradient(150deg,rgb(var(--glow-rgb),.5),rgb(var(--accent-rgb),.5));
+  border-color:rgb(var(--glow-rgb),.6);box-shadow:0 0 22px -6px rgb(var(--glow-rgb),.8)}
+.ghint--in{position:absolute;left:0;right:0;bottom:10px;z-index:6;margin:0;
+  font-size:10.5px;color:#e9d5ff;opacity:.8;text-align:center}
+.garden--day .ghint--in{color:#3b1257;opacity:.75}

@@ -1876,3 +1876,65 @@ body[data-mood="day"] .mini:not(.mini--danger){color:#4b3568}
 body[data-mood="day"] #dots i{background:rgba(70,35,110,.22)}
 body[data-mood="day"] #dots i.on{background:rgb(var(--accent-rgb),1)}
 body[data-mood="day"] .lk__note,body[data-mood="day"] .lk__foot{color:#7b6b8f}
+
+/* ================= v42 — the moon-fawn pet ================= */
+.petStage{position:relative;margin:0 16px;aspect-ratio:1/0.98;border-radius:30px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 110%,#24103f 0%,#0b0416 62%,#06020c 100%);
+  border:1px solid var(--line);isolation:isolate}
+.fawnSky{position:absolute;inset:0;z-index:0;pointer-events:none}
+.fawnMoon{position:absolute;top:11%;inset-inline-end:14%;width:38px;height:38px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff,#e9d5ff 52%,#a78bfa 100%);
+  box-shadow:0 0 34px 8px rgba(196,181,253,.55),0 0 90px 24px rgba(139,92,246,.28)}
+.fawnStar{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;
+  box-shadow:0 0 8px 2px rgba(255,255,255,.85);animation:fawnTwinkle 3.4s ease-in-out infinite}
+@keyframes fawnTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+.fawnHill{position:absolute;inset-inline:-10%;border-radius:50% 50% 0 0;z-index:1}
+.fawnHill--a{height:34%;bottom:0;background:linear-gradient(180deg,#3b1c63,#1a0a2e);opacity:.85}
+.fawnHill--b{height:24%;bottom:0;inset-inline:18% -22%;background:linear-gradient(180deg,#4a2378,#200e38);opacity:.7}
+.fawnGrass{position:absolute;inset-inline:0;bottom:0;height:14%;z-index:2;
+  background:radial-gradient(70% 120% at 50% 100%,rgba(168,85,247,.28),transparent 72%)}
+.fawnGrass::before,.fawnGrass::after{content:'';position:absolute;bottom:0;width:38%;height:56%;
+  background:radial-gradient(closest-side at 50% 100%,rgba(196,181,253,.55),transparent);
+  filter:blur(2px);border-radius:50% 50% 0 0}
+.fawnGrass::before{inset-inline-start:6%;height:44%}
+.fawnGrass::after{inset-inline-end:8%;height:52%}
+.fawnFly{position:absolute;width:5px;height:5px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle,#fff,#fde68a 60%,rgba(253,230,138,0));box-shadow:0 0 12px 3px rgba(253,230,138,.6);
+  animation:fawnFlyMove 7s ease-in-out infinite}
+@keyframes fawnFlyMove{0%,100%{transform:translate(0,0)}33%{transform:translate(-14px,-16px)}66%{transform:translate(12px,-8px)}}
+.fawn{position:relative;z-index:4;width:70%;display:block;margin:auto;
+  animation:fawnIdle 4.2s ease-in-out infinite;transform-origin:50% 92%;
+  transition:transform .5s cubic-bezier(.22,1,.36,1)}
+@keyframes fawnIdle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.012)}}
+.fawn.jump{animation:fawnJump .72s cubic-bezier(.22,1,.36,1)}
+@keyframes fawnJump{0%{transform:translateY(0) scale(1,1)}22%{transform:translateY(-26px) scale(.97,1.04)}
+  52%{transform:translateY(-34px) scale(1.02,.98)}78%{transform:translateY(0) scale(1.06,.94)}100%{transform:translateY(0) scale(1)}}
+.fawn.walk{animation:fawnWalk .46s ease-in-out infinite}
+@keyframes fawnWalk{0%,100%{transform:translateY(0) rotate(-1.4deg)}50%{transform:translateY(-6px) rotate(1.4deg)}}
+.fawn.eat{animation:fawnEat 1.7s ease-in-out}
+@keyframes fawnEat{0%,100%{transform:rotate(0)}25%{transform:rotate(6deg) translateY(4px)}55%{transform:rotate(-3deg)}80%{transform:rotate(4deg) translateY(2px)}}
+.fawn-ear{transform-origin:bottom center;animation:fawnEar 5.6s ease-in-out infinite}
+.fawn-ear--r{animation-delay:1.2s}
+@keyframes fawnEar{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-9deg)}94%{transform:rotate(5deg)}}
+.fawn-tail{transform-origin:86% 10%;animation:fawnTail 3.2s ease-in-out infinite}
+@keyframes fawnTail{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+.fawn-orb{animation:fawnOrb 2.8s ease-in-out infinite}
+.fawn-orb:nth-of-type(2){animation-delay:.9s}
+@keyframes fawnOrb{0%,100%{opacity:.45;transform:scale(.86)}50%{opacity:1;transform:scale(1.15)}}
+.fawn-core{animation:fawnCore 3.6s ease-in-out infinite;transform-origin:center}
+@keyframes fawnCore{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:.95;transform:scale(1.06)}}
+.fawn-eye{animation:fawnBlink 6.4s infinite;transform-origin:center}
+@keyframes fawnBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.fawn-leg{transform-origin:top center}
+.fawn.walk .fawn-leg--nb,.fawn.walk .fawn-leg--ff{animation:fawnStep .46s ease-in-out infinite}
+.fawn.walk .fawn-leg--nf,.fawn.walk .fawn-leg--fb{animation:fawnStep .46s ease-in-out infinite reverse}
+@keyframes fawnStep{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.fawn-mane{transform-origin:70% 40%;animation:fawnMane 5s ease-in-out infinite}
+@keyframes fawnMane{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+.fawn-sparks{animation:fawnTwinkle 2.6s ease-in-out infinite}
+body[data-mood="day"] .petStage{background:radial-gradient(120% 80% at 50% 110%,#e9dcff 0%,#f7f2ff 62%,#fdfbff 100%);
+  border-color:rgba(70,35,110,.14)}
+body[data-mood="day"] .fawnHill--a{background:linear-gradient(180deg,#d9c6f5,#c3aae8)}
+body[data-mood="day"] .fawnHill--b{background:linear-gradient(180deg,#e5d7fa,#cdb8ee)}
+body[data-mood="day"] .fawnMoon{background:radial-gradient(circle at 34% 30%,#fff,#f3e8ff 52%,#c4b5fd 100%);
+  box-shadow:0 0 30px 6px rgba(167,139,250,.45)}

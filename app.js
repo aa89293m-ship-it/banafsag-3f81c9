@@ -2853,141 +2853,174 @@
   function petSvg(hue, mood) {
     var h = (typeof hue === 'number' && isFinite(hue)) ? hue : 280;
     var m = mood || 'happy';
-    var C = function (l, s2, a) { return 'hsl(' + h + ',' + (s2 || 70) + '%,' + l + '%,' + (a === undefined ? 1 : a) + ')'; };
+    function C(l, s2, a) { return 'hsl(' + h + ',' + (s2 || 70) + '%,' + l + '%,' + (a === undefined ? 1 : a) + ')'; }
+    var ink = '#2a1038';
 
-    /* eyes: mood drives the shape */
-    var eyes = '';
+    /* ---- eyes ---- */
+    function eyePair(inner) {
+      return '<g class="fawn-eye fawn-eye--l">' + inner('158') + '</g><g class="fawn-eye fawn-eye--r">' + inner('181') + '</g>';
+    }
+    var eyes;
     if (m === 'sleep') {
-      eyes = '<g class="c-eye"><path d="M74 118q16 14 32 0" stroke="#2b1240" stroke-width="5.5" fill="none" stroke-linecap="round"/></g>' +
-             '<g class="c-eye"><path d="M134 118q16 14 32 0" stroke="#2b1240" stroke-width="5.5" fill="none" stroke-linecap="round"/></g>';
-    } else if (m === 'love') {
-      eyes = '<g class="c-eye"><path d="M90 106c-8-8-22-3.6-22 5.6 0 8.2 12.4 15 22 20.6 9.6-5.6 22-12.4 22-20.6 0-9.2-14-13.6-22-5.6Z" fill="#31154a"/></g>' +
-             '<g class="c-eye"><path d="M150 106c-8-8-22-3.6-22 5.6 0 8.2 12.4 15 22 20.6 9.6-5.6 22-12.4 22-20.6 0-9.2-14-13.6-22-5.6Z" fill="#31154a"/></g>';
+      eyes = '<g class="fawn-eye"><path d="M152 99q8 8 16 0" stroke="' + ink + '" stroke-width="3.4" fill="none" stroke-linecap="round"/></g>' +
+             '<g class="fawn-eye"><path d="M174 99q8 8 16 0" stroke="' + ink + '" stroke-width="3.4" fill="none" stroke-linecap="round"/></g>';
     } else if (m === 'party') {
-      eyes = '<g class="c-eye"><path d="M78 108l12 8-12 8M102 108l-12 8 12 8" stroke="#2b1240" stroke-width="5" fill="none" stroke-linecap="round"/></g>' +
-             '<g class="c-eye"><path d="M138 108l12 8-12 8M162 108l-12 8 12 8" stroke="#2b1240" stroke-width="5" fill="none" stroke-linecap="round"/></g>';
+      eyes = '<g class="fawn-eye"><path d="M152 103q8-13 16 0" stroke="' + ink + '" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>' +
+             '<g class="fawn-eye"><path d="M174 103q8-13 16 0" stroke="' + ink + '" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>';
+    } else if (m === 'love') {
+      eyes = '<g class="fawn-eye"><path d="M160 92c-6-6-16-2.6-16 4.2 0 6 8.8 10.8 16 15 7.2-4.2 16-9 16-15 0-6.8-10-10.2-16-4.2Z" fill="' + ink + '"/></g>' +
+             '<g class="fawn-eye"><path d="M182 92c-6-6-16-2.6-16 4.2 0 6 8.8 10.8 16 15 7.2-4.2 16-9 16-15 0-6.8-10-10.2-16-4.2Z" fill="' + ink + '"/></g>';
     } else if (m === 'sad') {
-      eyes = '<g class="c-eye"><ellipse cx="90" cy="120" rx="14" ry="15" fill="#2b1240"/><circle cx="85" cy="114" r="4.4" fill="#fff" opacity=".9"/><path d="M76 100q14-6 28 0" stroke="#2b1240" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>' +
-             '<g class="c-eye"><ellipse cx="150" cy="120" rx="14" ry="15" fill="#2b1240"/><circle cx="145" cy="114" r="4.4" fill="#fff" opacity=".9"/><path d="M136 100q14-6 28 0" stroke="#2b1240" stroke-width="3.6" fill="none" stroke-linecap="round"/></g>';
+      eyes = '<g class="fawn-eye"><ellipse cx="160" cy="102" rx="8" ry="8.6" fill="' + ink + '"/><circle cx="155" cy="101" r="2.8" fill="#fff" opacity=".92"/><path d="M150 90q10-5 20 1" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>' +
+             '<g class="fawn-eye"><ellipse cx="182" cy="102" rx="8" ry="8.6" fill="' + ink + '"/><circle cx="178" cy="101" r="2.8" fill="#fff" opacity=".92"/><path d="M172 91q10-6 20-1" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>';
     } else if (m === 'angry') {
-      eyes = '<g class="c-eye"><ellipse cx="90" cy="120" rx="13" ry="14" fill="#2b1240"/><circle cx="85.5" cy="115" r="4" fill="#fff" opacity=".85"/><path d="M74 102l30 8" stroke="#2b1240" stroke-width="4.4" fill="none" stroke-linecap="round"/></g>' +
-             '<g class="c-eye"><ellipse cx="150" cy="120" rx="13" ry="14" fill="#2b1240"/><circle cx="145.5" cy="115" r="4" fill="#fff" opacity=".85"/><path d="M136 110l30-8" stroke="#2b1240" stroke-width="4.4" fill="none" stroke-linecap="round"/></g>';
+      eyes = '<g class="fawn-eye"><ellipse cx="160" cy="102" rx="7.6" ry="8" fill="' + ink + '"/><circle cx="155.4" cy="101" r="2.6" fill="#fff" opacity=".9"/><path d="M150 91l18 5" stroke="' + ink + '" stroke-width="3" fill="none" stroke-linecap="round"/></g>' +
+             '<g class="fawn-eye"><ellipse cx="182" cy="102" rx="7.6" ry="8" fill="' + ink + '"/><circle cx="178.4" cy="101" r="2.6" fill="#fff" opacity=".9"/><path d="M192 91l-18 5" stroke="' + ink + '" stroke-width="3" fill="none" stroke-linecap="round"/></g>';
+    } else if (m === 'calm') {
+      eyes = '<g class="fawn-eye"><ellipse cx="160" cy="103" rx="8.2" ry="7" fill="' + ink + '"/><circle cx="155.4" cy="102.6" r="2.6" fill="#fff" opacity=".9"/><path d="M150 96q10-4 20 0" stroke="' + ink + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>' +
+             '<g class="fawn-eye"><ellipse cx="182" cy="103" rx="8.2" ry="7" fill="' + ink + '"/><circle cx="178.4" cy="102.6" r="2.6" fill="#fff" opacity=".9"/><path d="M172 96q10-4 20 0" stroke="' + ink + '" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
     } else {
-      eyes = '<g class="c-eye"><ellipse cx="90" cy="120" rx="15" ry="16.5" fill="#2b1240"/><ellipse cx="90" cy="120" rx="15" ry="16.5" fill="none" stroke="' + C(86, 90, .55) + '" stroke-width="1.4"/><circle cx="85" cy="113" r="5.2" fill="#fff" opacity=".95"/><circle cx="95" cy="126" r="2.6" fill="#fff" opacity=".55"/></g>' +
-             '<g class="c-eye"><ellipse cx="150" cy="120" rx="15" ry="16.5" fill="#2b1240"/><ellipse cx="150" cy="120" rx="15" ry="16.5" fill="none" stroke="' + C(86, 90, .55) + '" stroke-width="1.4"/><circle cx="145" cy="113" r="5.2" fill="#fff" opacity=".95"/><circle cx="155" cy="126" r="2.6" fill="#fff" opacity=".55"/></g>';
+      eyes = '<g class="fawn-eye"><ellipse cx="160" cy="101" rx="9" ry="10" fill="' + ink + '"/>' +
+             '<ellipse cx="160" cy="101" rx="9" ry="10" fill="none" stroke="' + C(88, 92, .6) + '" stroke-width="1.2"/>' +
+             '<circle cx="155" cy="99" r="3.4" fill="#fff" opacity=".96"/><circle cx="161.5" cy="107" r="1.7" fill="#fff" opacity=".6"/></g>' +
+             '<g class="fawn-eye"><ellipse cx="182" cy="101" rx="9" ry="10" fill="' + ink + '"/>' +
+             '<ellipse cx="182" cy="101" rx="9" ry="10" fill="none" stroke="' + C(88, 92, .6) + '" stroke-width="1.2"/>' +
+             '<circle cx="178" cy="99" r="3.4" fill="#fff" opacity=".96"/><circle cx="184.5" cy="107" r="1.7" fill="#fff" opacity=".6"/></g>';
     }
 
-    var mouth = m === 'sad' ? '<path d="M112 158q8-6 16 0" stroke="#31154a" stroke-width="3.4" fill="none" stroke-linecap="round"/>'
-      : m === 'angry' ? '<path d="M110 156q10 7 20 0" stroke="#31154a" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
-      : m === 'sleep' ? '<ellipse cx="120" cy="156" rx="6" ry="7" fill="#31154a" opacity=".75"/>'
-      : m === 'party' ? '<path d="M108 150q12 18 24 0q-12 6-24 0Z" fill="#31154a"/>'
-      : '<path d="M111 150q9 11 18 0" stroke="#31154a" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+    var mouth = m === 'sad' ? '<path d="M164 119q6-4 12 0" stroke="' + ink + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : m === 'angry' ? '<path d="M163 118q7 5 14 0" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      : m === 'sleep' ? '<ellipse cx="170" cy="118" rx="3.8" ry="4.2" fill="' + ink + '" opacity=".7"/>'
+      : m === 'party' ? '<path d="M162 115q8 12 16 0q-8 4-16 0Z" fill="' + ink + '"/>'
+      : m === 'love' ? '<path d="M162 115q8 9 16 0" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      : '<path d="M164 116q6 7 12 0" stroke="' + ink + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
 
-    var stars = '';
-    if (m === 'party') {
-      stars = '<g class="c-spark">' +
-        '<path d="M52 70l3.4 9.2 9.2 3.4-9.2 3.4L52 95l-3.4-9L39.4 82.6l9.2-3.4Z" fill="#fde68a"/>' +
-        '<path d="M196 54l2.8 7.6 7.6 2.8-7.6 2.8L196 75l-2.8-7.8-7.6-2.8 7.6-2.8Z" fill="#f0abfc"/>' +
-        '<path d="M186 132l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2Z" fill="#c4b5fd"/>' +
-        '</g>';
-    }
+    var blush = (m === 'love' || m === 'party')
+      ? '<ellipse cx="150" cy="112" rx="6.4" ry="3.6" fill="' + C(70, 95, .5) + '"/><ellipse cx="190" cy="111" rx="6.4" ry="3.6" fill="' + C(70, 95, .5) + '"/>' : '';
+
     var zzz = m === 'sleep'
-      ? '<g class="c-zzz" fill="#e9d5ff" opacity=".85"><text x="186" y="72" font-size="19" font-weight="800" font-family="Cairo,sans-serif">ز</text>' +
-        '<text x="204" y="52" font-size="14" font-weight="800" font-family="Cairo,sans-serif" opacity=".7">ز</text></g>'
-      : '';
+      ? '<g class="fawn-zzz" fill="#e9d5ff" opacity=".9"><text x="196" y="70" font-size="17" font-weight="800" font-family="Cairo,sans-serif">ز</text>' +
+        '<text x="210" y="52" font-size="12" font-weight="800" font-family="Cairo,sans-serif" opacity=".7">ز</text></g>' : '';
 
-    return '<svg id="petSvg" class="pet c-pet" viewBox="0 0 240 268" width="100%" aria-hidden="true">' +
+    var sparks = (m === 'party' || m === 'love')
+      ? '<g class="fawn-sparks"><path d="M62 96l2.6 7 7 2.6-7 2.6-2.6 7-2.6-7-7-2.6 7-2.6Z" fill="#fde68a"/>' +
+        '<path d="M204 128l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2Z" fill="#f0abfc"/></g>' : '';
+
+    return '<svg id="petSvg" class="pet fawn" viewBox="0 0 240 268" width="100%" aria-hidden="true">' +
       '<defs>' +
-      '<radialGradient id="cBody" cx="42%" cy="30%" r="76%">' +
-        '<stop offset="0" stop-color="' + C(92, 88) + '"/><stop offset="46%" stop-color="' + C(72, 78) + '"/>' +
-        '<stop offset="100%" stop-color="' + C(42, 62) + '"/></radialGradient>' +
-      '<radialGradient id="cBelly" cx="50%" cy="34%" r="70%">' +
-        '<stop offset="0" stop-color="' + C(96, 70, .95) + '"/><stop offset="100%" stop-color="' + C(78, 60, .25) + '"/></radialGradient>' +
-      '<linearGradient id="cEar" x1="0" y1="1" x2="1" y2="0">' +
-        '<stop offset="0" stop-color="' + C(58, 70) + '"/><stop offset="60%" stop-color="' + C(76, 78) + '"/><stop offset="100%" stop-color="' + C(90, 85) + '"/></linearGradient>' +
-      '<linearGradient id="cTail" x1="0" y1="1" x2="1" y2="0">' +
-        '<stop offset="0" stop-color="' + C(52, 68) + '"/><stop offset="55%" stop-color="' + C(72, 80) + '"/><stop offset="100%" stop-color="' + C(90, 88, .9) + '"/></linearGradient>' +
-      '<radialGradient id="cCore" cx="50%" cy="42%" r="52%">' +
-        '<stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="42%" stop-color="' + C(88, 95, .85) + '"/>' +
-        '<stop offset="100%" stop-color="' + C(70, 90, 0) + '"/></radialGradient>' +
-      '<radialGradient id="cShadow" cx="50%" cy="50%" r="50%">' +
-        '<stop offset="0" stop-color="rgba(0,0,0,.5)"/><stop offset="100%" stop-color="rgba(0,0,0,0)"/></radialGradient>' +
+      '<radialGradient id="fBody" cx="40%" cy="26%" r="82%">' +
+        '<stop offset="0" stop-color="' + C(86, 92) + '"/><stop offset="52%" stop-color="' + C(68, 82) + '"/>' +
+        '<stop offset="100%" stop-color="' + C(36, 62) + '"/></radialGradient>' +
+      '<radialGradient id="fBelly" cx="50%" cy="40%" r="64%">' +
+        '<stop offset="0" stop-color="' + C(96, 78, .92) + '"/><stop offset="100%" stop-color="' + C(80, 64, 0) + '"/></radialGradient>' +
+      '<linearGradient id="fHead" x1="0.15" y1="0" x2="0.85" y2="1">' +
+        '<stop offset="0" stop-color="' + C(88, 92) + '"/><stop offset="58%" stop-color="' + C(70, 84) + '"/>' +
+        '<stop offset="100%" stop-color="' + C(44, 66) + '"/></linearGradient>' +
+      '<linearGradient id="fLeg" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="' + C(62, 76) + '"/><stop offset="100%" stop-color="' + C(34, 58) + '"/></linearGradient>' +
+      '<linearGradient id="fRim" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="fCore" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0" stop-color="#fff" stop-opacity=".98"/><stop offset="42%" stop-color="' + C(90, 100, .9) + '"/>' +
+        '<stop offset="100%" stop-color="' + C(76, 95, 0) + '"/></radialGradient>' +
+      '<radialGradient id="fShadow" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0" stop-color="#1a0726" stop-opacity=".55"/><stop offset="100%" stop-color="#1a0726" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="fAntler" x1="0" y1="1" x2="0" y2="0">' +
+        '<stop offset="0" stop-color="' + C(72, 70, .9) + '"/><stop offset="100%" stop-color="' + C(96, 100, .95) + '"/></linearGradient>' +
       '</defs>' +
 
-      '<ellipse cx="120" cy="252" rx="58" ry="13" fill="url(#cShadow)"/>' +
-      stars + zzz +
+      '<ellipse cx="128" cy="241" rx="66" ry="10" fill="url(#fShadow)"/>' +
 
-      /* tail: a floating crescent wisp */
-      '<g class="c-tail">' +
-        '<path d="M168 206c34-2 52-26 46-50-5-19-27-26-40-14 12 3 20 13 18 24-2 14-14 22-28 24Z" fill="url(#cTail)"/>' +
-        '<circle cx="200" cy="156" r="3.4" fill="#f5ecff" opacity=".85"/>' +
-        '<circle cx="192" cy="178" r="2.4" fill="#f5ecff" opacity=".6"/>' +
-      '</g>' +
+      /* crescent mane along the back */
+      '<path class="fawn-mane" d="M176 92a62 62 0 1 0 4 76 52 52 0 1 1-4-76z" fill="' + C(56, 68, .55) + '"/>' +
+      '<path class="fawn-mane" d="M176 92a62 62 0 1 0 4 76 52 52 0 1 1-4-76z" fill="none" stroke="' + C(96, 100, .35) + '" stroke-width="1.2"/>' +
+
+      /* far legs */
+      '<g class="fawn-leg fawn-leg--fb"><path d="M114 186c-3 12-5 22-3 30 2 8 2 14 0 20" stroke="' + C(40, 62) + '" stroke-width="11" stroke-linecap="round" fill="none"/><ellipse cx="110" cy="237" rx="6.2" ry="4" fill="' + C(24, 48) + '"/></g>' +
+      '<g class="fawn-leg fawn-leg--ff"><path d="M143 186c3 12 5 22 3 30-2 8-2 14 0 20" stroke="' + C(42, 64) + '" stroke-width="11" stroke-linecap="round" fill="none"/><ellipse cx="147" cy="237" rx="6.2" ry="4" fill="' + C(24, 48) + '"/></g>' +
+
+      /* tail plume */
+      '<g class="fawn-tail"><path d="M100 156c-14-4-26 2-30 14-3 10 3 17 11 15 9-2 16-13 19-29Z" fill="' + C(74, 84) + '"/>' +
+        '<path d="M92 166c-8 1-13 6-14 13" stroke="' + C(96, 100, .6) + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+        '<circle class="fawn-orb" cx="76" cy="180" r="3" fill="#fff" opacity=".85"/></g>' +
+
+      /* body */
+      '<path d="M96 166c0-22 14-36 32-36s32 14 32 36-14 32-32 32-32-10-32-32Z" fill="url(#fBody)"/>' +
+      '<ellipse cx="128" cy="176" rx="22" ry="17" fill="url(#fBelly)"/>' +
+      '<path d="M104 148c6-12 18-18 30-18" stroke="url(#fRim)" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".6"/>' +
+      '<ellipse cx="116" cy="170" rx="4.6" ry="3" fill="' + C(96, 92, .3) + '" transform="rotate(-18 116 170)"/>' +
+      '<ellipse cx="136" cy="160" rx="3.8" ry="2.6" fill="' + C(96, 92, .26) + '" transform="rotate(14 136 160)"/>' +
+      '<circle class="fawn-core" cx="130" cy="172" r="9.5" fill="url(#fCore)"/>' +
+
+      /* near legs */
+      '<g class="fawn-leg fawn-leg--nb"><path d="M103 184c-4 13-6 24-4 33 2 8 1 15-1 21" stroke="url(#fLeg)" stroke-width="12" stroke-linecap="round" fill="none"/><ellipse cx="98" cy="238" rx="6.6" ry="4.4" fill="' + C(28, 52) + '"/></g>' +
+      '<g class="fawn-leg fawn-leg--nf"><path d="M153 184c4 13 6 24 4 33-2 8-1 15 1 21" stroke="url(#fLeg)" stroke-width="12" stroke-linecap="round" fill="none"/><ellipse cx="157" cy="238" rx="6.6" ry="4.4" fill="' + C(28, 52) + '"/></g>' +
+
+      /* neck */
+      '<path d="M136 150c4-16 12-26 22-32l12 16c-10 6-17 15-20 26Z" fill="' + C(64, 78) + '"/>' +
+
+      /* head */
+      '<ellipse cx="170" cy="102" rx="27.5" ry="25" fill="url(#fHead)"/>' +
+      '<path d="M150 88c6-11 19-15 31-11" stroke="url(#fRim)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity=".65"/>' +
+      '<ellipse cx="170" cy="117" rx="14" ry="9" fill="' + C(93, 86, .5) + '"/>' +
+      '<ellipse cx="170" cy="114" rx="4" ry="3" fill="' + C(38, 58) + '"/>' +
+      blush + eyes + mouth +
 
       /* ears */
-      '<g class="c-ear c-ear--l"><path d="M92 78C78 52 66 34 58 24c-6-8 2-16 11-12 12 5 24 24 33 48Z" fill="url(#cEar)"/>' +
-        '<path d="M88 70c-8-16-15-27-21-35" stroke="' + C(98, 80, .5) + '" stroke-width="5" fill="none" stroke-linecap="round"/></g>' +
-      '<g class="c-ear c-ear--r"><path d="M148 78c14-26 26-44 34-54 6-8-2-16-11-12-12 5-24 24-33 48Z" fill="url(#cEar)"/>' +
-        '<path d="M152 70c8-16 15-27 21-35" stroke="' + C(98, 80, .5) + '" stroke-width="5" fill="none" stroke-linecap="round"/></g>' +
+      '<g class="fawn-ear fawn-ear--l"><path d="M156 84c-7-12-12-26-12-38 8 1 17 9 22 22 3 6 3 12 2 16Z" fill="' + C(74, 82) + '"/>' +
+        '<path d="M154 80c-4-9-8-18-9-26 5 2 10 8 14 17" fill="' + C(96, 90, .45) + '"/></g>' +
+      '<g class="fawn-ear fawn-ear--r"><path d="M184 84c7-12 12-26 12-38-8 1-17 9-22 22-3 6-3 12-2 16Z" fill="' + C(78, 84) + '"/>' +
+        '<path d="M186 80c4-9 8-18 9-26-5 2-10 8-14 17" fill="' + C(96, 90, .45) + '"/></g>' +
 
-      /* body: a soft teardrop, no legs */
-      '<g class="c-body">' +
-        '<path d="M120 60c30 0 62 26 70 66 7 34-4 76-24 96-16 16-32 22-46 22s-30-6-46-22c-20-20-31-62-24-96 8-40 40-66 70-66Z" fill="url(#cBody)"/>' +
-        '<ellipse cx="120" cy="176" rx="46" ry="52" fill="url(#cBelly)"/>' +
-        '<ellipse cx="98" cy="86" rx="26" ry="18" fill="#fff" opacity=".18" transform="rotate(-18 98 86)"/>' +
-        /* surface detail: soft spots, freckles and a rim light so the body is not flat */
-        '<g opacity=".5">' +
-        '<ellipse cx="76" cy="178" rx="13" ry="9" fill="' + C(96, 82, .5) + '" transform="rotate(-16 76 178)"/>' +
-        '<ellipse cx="164" cy="196" rx="10" ry="7" fill="' + C(96, 82, .42) + '" transform="rotate(12 164 196)"/>' +
-        '<ellipse cx="150" cy="96" rx="8" ry="5.6" fill="' + C(98, 78, .45) + '" transform="rotate(20 150 96)"/>' +
-        '</g>' +
-        '<g fill="' + C(100, 80, .55) + '">' +
-        '<circle cx="72" cy="118" r="1.7"/><circle cx="66" cy="126" r="1.4"/><circle cx="78" cy="127" r="1.2"/>' +
-        '<circle cx="168" cy="118" r="1.7"/><circle cx="174" cy="126" r="1.4"/><circle cx="162" cy="127" r="1.2"/>' +
-        '</g>' +
-        '<path d="M104 240c8 6 24 6 32 0" stroke="' + C(96, 70, .3) + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        '<path d="M148 92c10 14 14 32 12 50" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".16"/>' +
-        '<path d="M62 132c-6 40 2 74 22 94" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".14"/>' +
-        /* chest core */
-        '<circle class="c-core" cx="120" cy="186" r="30" fill="url(#cCore)"/>' +
-        '<path class="c-corestar" d="M120 174l3.6 8.4 8.4 3.6-8.4 3.6-3.6 8.4-3.6-8.4-8.4-3.6 8.4-3.6Z" fill="#fff" opacity=".9"/>' +
-        /* paws */
-        '<ellipse cx="97" cy="228" rx="14" ry="9" fill="' + C(84, 66) + '"/>' +
-        '<ellipse cx="143" cy="228" rx="14" ry="9" fill="' + C(84, 66) + '"/>' +
-        '<path d="M90 226h14M136 226h14" stroke="' + C(64, 60, .5) + '" stroke-width="1.6" stroke-linecap="round"/>' +
-        /* face */
-        '<ellipse cx="72" cy="140" rx="12" ry="7" fill="' + C(72, 90, .5) + '"/>' +
-        '<ellipse cx="168" cy="140" rx="12" ry="7" fill="' + C(72, 90, .5) + '"/>' +
-        /* head tuft + cheek fluff so the silhouette is not a plain egg */
-        '<path d="M120 62c-3-10 2-18 10-22-2 7 1 11 6 13-6 1-11 4-16 9Z" fill="' + C(84, 82, .9) + '"/>' +
-        '<path d="M52 150c-8-4-14-2-18 3 6 1 9 4 10 9 3-5 5-8 8-12Z" fill="' + C(78, 78, .85) + '"/>' +
-        '<path d="M188 150c8-4 14-2 18 3-6 1-9 4-10 9-3-5-5-8-8-12Z" fill="' + C(78, 78, .85) + '"/>' +
-        '<g class="c-eyes">' + eyes + '</g>' +
-        '<path d="M120 136l-5 6h10Z" fill="' + C(46, 70) + '"/>' +
-        mouth +
-        /* whisker sparkles */
-        '<g stroke="' + C(96, 80, .45) + '" stroke-width="1.8" stroke-linecap="round">' +
-        '<path d="M60 128l-14-5M60 136l-15 3"/><path d="M180 128l14-5M180 136l15 3"/></g>' +
+      /* antlers of light */
+      '<g class="fawn-antlers" fill="none" stroke="url(#fAntler)" stroke-width="2.4" stroke-linecap="round">' +
+        '<path d="M162 78c-4-14-3-27 3-40"/><path d="M161 54c-7-3-11-7-13-13"/><path d="M164 44c-3-4-4-8-4-12"/>' +
+        '<path d="M178 78c4-14 3-27-3-40"/><path d="M179 54c7-3 11-7 13-13"/><path d="M176 44c3-4 4-8 4-12"/>' +
       '</g>' +
-
-      petAccSvg(h) +
-
-      /* little crown star, floats above */
-      '<g class="c-star">' +
-        '<path d="M120 14l4.6 11 11 4.6-11 4.6-4.6 11-4.6-11-11-4.6 11-4.6Z" fill="#fff" opacity=".92"/>' +
-        '<circle cx="120" cy="34" r="12" fill="#fff" opacity=".12"/>' +
-      '</g>' +
+      '<circle class="fawn-orb" cx="156" cy="34" r="3.6" fill="#fff" opacity=".95"/>' +
+      '<circle class="fawn-orb" cx="184" cy="34" r="3.6" fill="#fff" opacity=".95"/>' +
+      '<circle class="fawn-orb" cx="162" cy="30" r="2.2" fill="' + C(96, 100, .9) + '"/>' +
+      '<circle class="fawn-orb" cx="178" cy="30" r="2.2" fill="' + C(96, 100, .9) + '"/>' +
+      petAccSvg(h) + sparks + zzz +
       '</svg>';
   }
 
-  /* ---------- pet accessories ---------- */
-  var ACCS = [
-    { k: 'none', t: 'زي ما هو' },
-    { k: 'hat', t: 'قبعة' },
-    { k: 'collar', t: 'طوق' },
-    { k: 'flower', t: 'وردة' },
-    { k: 'scarf', t: 'وشاح' }
-  ];
+  function accKey() { return 'semsemty.acc.' + ((S.space && S.space.space_id) || 'x'); }
+  function petAcc() { return localStorage.getItem(accKey()) || 'none'; }
+  function setPetAcc(k) { localStorage.setItem(accKey(), k); renderPet(); }
+
+  function petAccSvg(h) {
+    var k = petAcc();
+    function C(l, s2, a) { return 'hsl(' + h + ',' + (s2 || 70) + '%,' + l + '%,' + (a === undefined ? 1 : a) + ')'; }
+    if (k === 'hat') {
+      return '<g class="fawn-acc fawn-acc--hat">' +
+        '<path d="M158 64c2-14 6-24 12-30 6 6 10 16 12 30Z" fill="#fde68a"/>' +
+        '<path d="M158 64c2-14 6-24 12-30 3 3 5 8 7 14-6 4-10 10-13 16Z" fill="#fef3c7"/>' +
+        '<ellipse cx="170" cy="64" rx="16" ry="5" fill="#f59e0b"/>' +
+        '<circle cx="170" cy="33" r="3.8" fill="#fff"/></g>';
+    }
+    if (k === 'collar') {
+      return '<g class="fawn-acc fawn-acc--collar">' +
+        '<path d="M146 138c8 7 26 7 34-2" stroke="' + C(60, 72) + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="163" cy="147" r="5.6" fill="#fde68a"/><circle cx="163" cy="145.8" r="2.2" fill="#fff" opacity=".75"/></g>';
+    }
+    if (k === 'flower') {
+      return '<g class="fawn-acc fawn-acc--flower">' +
+        '<g transform="translate(152 82)">' +
+        '<circle cx="0" cy="-8" r="5.4" fill="#f9a8d4"/><circle cx="8" cy="-2.6" r="5.4" fill="#f9a8d4"/>' +
+        '<circle cx="5.4" cy="7" r="5.4" fill="#f472b6"/><circle cx="-5.4" cy="7" r="5.4" fill="#f472b6"/>' +
+        '<circle cx="-8" cy="-2.6" r="5.4" fill="#f9a8d4"/><circle cx="0" cy="0" r="4" fill="#fde68a"/></g></g>';
+    }
+    if (k === 'scarf') {
+      return '<g class="fawn-acc fawn-acc--scarf">' +
+        '<path d="M143 134c10 9 29 9 38-1 4 8-2 15-11 17-10 2-21 2-29-1-8-2-10-9 2-15Z" fill="#f472b6"/>' +
+        '<path d="M181 148c7 5 9 14 6 25-2 7-9 7-11 2-2-8-1-19 5-27Z" fill="#db2777"/>' +
+        '<path d="M147 138c10 6 26 6 35 0" stroke="#fbcfe8" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="163" cy="147" r="3.4" fill="#fde68a"/></g>';
+    }
+    return '';
+  }
+
   function accKey() { return 'semsemty.acc.' + ((S.space && S.space.space_id) || 'x'); }
   function petAcc() { return localStorage.getItem(accKey()) || 'none'; }
   function setPetAcc(k) { localStorage.setItem(accKey(), k); renderPet(); }
@@ -3028,6 +3061,14 @@
     return '';
   }
 
+  var ACCS = [
+    { k: 'none', t: 'زي ما هو' },
+    { k: 'hat', t: 'قبعة' },
+    { k: 'collar', t: 'طوق' },
+    { k: 'flower', t: 'وردة' },
+    { k: 'scarf', t: 'وشاح' }
+  ];
+
   function renderAccRow() {
     var row = $('#accRow'); if (!row) return;
     var cur = petAcc();
@@ -3065,10 +3106,15 @@
     var hue = S.pet ? S.pet.hue : 280;
     var mood = petMoodKey();
     st.className = 'petStage';
-    st.innerHTML = '<div class="petStage__glow"></div><div class="petStage__floor"></div>' +
-      '<i class="petStage__spark" style="top:14%;inset-inline-start:18%;animation-delay:.4s"></i>' +
-      '<i class="petStage__spark" style="top:22%;inset-inline-start:74%;animation-delay:1.6s"></i>' +
-      '<i class="petStage__spark" style="top:33%;inset-inline-start:36%;animation-delay:2.6s"></i>' +
+    st.innerHTML = '<div class="petStage__glow"></div>' +
+      '<div class="fawnSky"><i class="fawnMoon"></i><i class="fawnStar" style="top:16%;inset-inline-start:22%;animation-delay:.6s"></i>' +
+      '<i class="fawnStar" style="top:10%;inset-inline-start:68%;animation-delay:1.9s"></i>' +
+      '<i class="fawnStar" style="top:28%;inset-inline-start:46%;animation-delay:3.1s"></i></div>' +
+      '<div class="fawnHill fawnHill--a"></div><div class="fawnHill fawnHill--b"></div>' +
+      '<div class="fawnGrass"></div>' +
+      '<i class="fawnFly" style="top:52%;inset-inline-start:18%;animation-delay:.2s"></i>' +
+      '<i class="fawnFly" style="top:60%;inset-inline-start:76%;animation-delay:1.4s"></i>' +
+      '<i class="fawnFly" style="top:44%;inset-inline-start:62%;animation-delay:2.6s"></i>' +
       petSvg(hue, mood) + '<div class="hearts" id="hearts"></div>';
     renderAccRow();
     var nm = $('#petName'), md = $('#petMood');

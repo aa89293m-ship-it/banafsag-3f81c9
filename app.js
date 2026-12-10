@@ -2641,12 +2641,12 @@
     var box = openSheet('<h3 class="sh">الرسالة</h3><p class="shSub">' + esc((m.body || '').slice(0, 120)) + '</p><div class="sheetOpts" id="msgOpts"></div>');
     var g = box.querySelector('#msgOpts');
     var cp = el('button', 'sheetOpt'); cp.type = 'button';
-    cp.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--a"></span><b>انسخ الكلام</b><i></i>';
+    cp.innerHTML = '<b>انسخ الكلام</b><i></i>';
     cp.addEventListener('click', function () { closeSheet(); copy(m.body || '', 'اتنسخ'); });
     g.appendChild(cp);
     if (mine) {
       var dl = el('button', 'sheetOpt'); dl.type = 'button';
-      dl.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--b"></span><b>امسح الرسالة</b><i>مش هترجع تاني</i>';
+      dl.innerHTML = '<b>امسح الرسالة</b><i>مش هترجع تاني</i>';
       dl.addEventListener('click', function () {
         armDelete(dl, function () { closeSheet(); delPost(m); });
       });
@@ -2679,14 +2679,14 @@
     var g = box.querySelector('#upOpts');
     ups.slice(0, 8).forEach(function (u) {
       var b = el('button', 'sheetOpt'); b.type = 'button';
-      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--a"></span><b>' + esc(u.d.title) + '</b><i>' +
+      b.innerHTML = '<b>' + esc(u.d.title) + '</b><i>' +
         (u.days === 0 ? 'النهارده' : 'فاضل ' + ar(u.days) + ' يوم') + '</i>';
       b.addEventListener('click', function () { closeSheet(); go('dates'); });
       g.appendChild(b);
     });
     if (!ups.length) {
       var add = el('button', 'sheetOpt'); add.type = 'button';
-      add.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--b"></span><b>ضيف تاريخ</b><i>من هنا</i>';
+      add.innerHTML = '<b>ضيف تاريخ</b><i>من هنا</i>';
       add.addEventListener('click', function () { closeSheet(); dateSheet(); });
       g.appendChild(add);
     }
@@ -2698,15 +2698,14 @@
     var g = box.querySelector('#cntOpts');
     if (!ds.length) {
       var add = el('button', 'sheetOpt'); add.type = 'button';
-      add.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--a"></span><b>مفيش عدادات لسه</b><i>اضغط لتضيف تاريخ</i>';
+      add.innerHTML = '<b>مفيش عدادات لسه</b><i>اضغط لتضيف تاريخ</i>';
       add.addEventListener('click', function () { closeSheet(); dateSheet(); });
       g.appendChild(add); return;
     }
     ds.forEach(function (d) {
       var v = dateValue(d);
       var b = el('button', 'sheetOpt'); b.type = 'button';
-      b.innerHTML = '<span class="sheetOpt__sw sheetOpt__sw--' + (d.mode === 'until' ? 'b' : 'a') + '"></span>' +
-        '<b>' + esc(d.title) + '</b><i>' + esc(v.num) + ' ' + (d.mode === 'until' ? 'يوم فاضل' : 'يوم') + '</i>';
+      b.innerHTML = '<b>' + esc(d.title) + '</b><i>' + esc(v.num) + ' ' + (d.mode === 'until' ? 'يوم فاضل' : 'يوم') + '</i>';
       b.addEventListener('click', function () { closeSheet(); dateSheet(d); });
       g.appendChild(b);
     });

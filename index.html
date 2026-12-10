@@ -209,6 +209,7 @@
         <button class="spRow" data-act="pet" type="button"><span class="spRow__ic" data-ic="candy" data-sz="18"></span><b>الحيوان الأليف</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="orbit" type="button"><span class="spRow__ic" data-ic="star" data-sz="18"></span><b>المدار</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="stars" type="button"><span class="spRow__ic" data-ic="star" data-sz="18"></span><b>الصور المهمة</b><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spRow" data-act="music" type="button"><span class="spRow__ic" data-ic="sound" data-sz="18"></span><b>موسيقانا</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="status" type="button"><span class="spRow__ic" data-ic="sun" data-sz="18"></span><b>الحالات اليومية</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="counters" type="button"><span class="spRow__ic" data-ic="chart" data-sz="18"></span><b>العدادات الخاصة</b><span data-ic="chev" data-sz="16"></span></button>
       </div>
@@ -312,6 +313,14 @@
     <p class="ghint">صورنا اللي ليها معنى خاص، بتلف حوالين قلبنا. دوس على أي صورة في «الصور» وزوّدها هنا، ودوس عليها هنا تشيلها.</p>
   </section>
 
+  <!-- MUSIC -->
+  <section class="scr" id="scr-music" hidden>
+    <div class="secHead"><h2>موسيقانا</h2></div>
+    <div class="musHead" id="musHead"></div>
+    <div class="musList" id="musList"></div>
+    <p class="ghint">أي أغنية تشغّلها بتشتغل عندك وعندها في نفس اللحظة. الصوت بيقف لو انت قافله.</p>
+  </section>
+
   <!-- SETTINGS -->
   <section class="scr" id="scr-settings" hidden>
     <div class="secHead"><h2>الإعدادات</h2></div>
@@ -326,6 +335,13 @@
     </button>
   </div>
 
+  <input type="file" id="fileAudio" accept="audio/*" hidden>
+  <audio id="player" preload="metadata"></audio>
+  <div class="nowBar" id="nowBar" hidden>
+    <button class="nowBar__pp" id="nowPP" type="button" aria-label="تشغيل"></button>
+    <div class="nowBar__meta"><b id="nowTitle">—</b><i id="nowSub"></i><div class="nowBar__track"><span id="nowProg"></span></div></div>
+    <button class="nowBar__open" id="nowOpen" type="button" aria-label="افتح الموسيقى"><span data-ic="chev" data-sz="16"></span></button>
+  </div>
   <nav class="dock" id="dock">
     <button data-go="home" class="on" type="button">
       <svg viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
@@ -402,6 +418,6 @@ setTimeout(function () {
 </script>
 <script defer src="sbc.js?v=1"></script>
 <script defer src="data.js?v=13"></script>
-<script src="app.js?v=55" defer></script>
+<script src="app.js?v=56" defer></script>
 </body>
 </html>

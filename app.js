@@ -353,7 +353,7 @@
     if (polling || !S.space) return;
     polling = true;
     try {
-      await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet()]);
+      await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
       (S.activity || []).forEach(function (a) {
         if (seenAct[a.id]) return;
         seenAct[a.id] = 1;
@@ -453,6 +453,7 @@
     $('#viewer').addEventListener('click', function (e) { if (e.target.id === 'viewer') $('#viewer').hidden = true; });
     var maw = $('#meAvatarWrap'); if (maw) maw.addEventListener('click', function () { $('#fileAvatar').click(); });
     bindCam();
+    bindMusic();
     var ms = $('#msgSend'); if (ms) ms.addEventListener('click', sendMsg);
     var mi = $('#msgInput');
     if (mi) {
@@ -463,7 +464,7 @@
 
   function go(tab) {
     S.tab = tab;
-    ['home', 'space', 'dates', 'gallery', 'voice', 'msgs', 'garden', 'orbit', 'stars', 'settings'].forEach(function (k) {
+    ['home', 'space', 'dates', 'gallery', 'voice', 'msgs', 'garden', 'orbit', 'stars', 'music', 'settings'].forEach(function (k) {
       var s = $('#scr-' + k); if (s) s.hidden = (k !== tab);
     });
     $$('#dock button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-go') === tab); });
@@ -478,6 +479,7 @@
     if (tab === 'garden') renderGarden(); else stopGarden();
     if (tab === 'orbit') startOrbit();
     else stopOrbit();
+    if (tab === 'music') renderMusic();
     if (tab === 'stars') startStars();
     else stopStars();
     if (tab === 'settings') renderSettings();
@@ -488,7 +490,7 @@
   async function loadAll() {
     if (!S.space) return;
     cacheSpace();
-    await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet()]);
+    await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
     renderTop(); loadCover();
   }
 
@@ -580,6 +582,12 @@
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pets', filter: 'space_id=eq.' + sid }, function () {
         schedule('pets', function () { loadPet().then(function () { if (S.tab === 'garden') renderPet(); }); });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tracks', filter: 'space_id=eq.' + sid }, function () {
+        schedule('tracks', function () { loadTracks().then(function () { if (S.tab === 'music') renderMusic(); paintNow(); }); });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'player_state', filter: 'space_id=eq.' + sid }, function () {
+        schedule('player', function () { loadPlayer().then(applyRemotePlayer); });
       })
       .subscribe();
   }
@@ -1204,6 +1212,231 @@
     await loadPosts();
     if (S.tab === 'gallery') renderGallery(); else if (S.tab === 'voice') renderVoice();
     return r.data;
+  }
+
+
+  /* ================= MUSIC: one player for both of them ================= */
+  var audioEl = null, applyingRemote = false;
+
+  async function loadTracks() {
+    if (!S.space) { S.tracks = []; return; }
+    var r = await db.from('tracks').select('*').eq('space_id', S.space.space_id).order('created_at', { ascending: true });
+    S.tracks = r.data || [];
+  }
+  async function loadPlayer() {
+    if (!S.space) { S.player = null; return; }
+    var r = await db.from('player_state').select('*').eq('space_id', S.space.space_id);
+    S.player = (r.data && r.data[0]) || null;
+  }
+  function curTrack() {
+    var st = S.player || {};
+    return (S.tracks || []).filter(function (t) { return t.id === st.track_id; })[0] || null;
+  }
+  function fmtClock(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    return ar(Math.floor(sec / 60)) + ':' + ar(('0' + (sec % 60)).slice(-2));
+  }
+  function ensureAudio() {
+    if (audioEl) return audioEl;
+    audioEl = document.getElementById('player');
+    if (!audioEl) return null;
+    audioEl.addEventListener('timeupdate', paintNow);
+    audioEl.addEventListener('ended', function () {
+      audioEl.currentTime = 0; paintNow();
+      setPlayer({ playing: false, position_ms: 0 });
+    });
+    return audioEl;
+  }
+
+  function paintNow() {
+    var bar = document.getElementById('nowBar');
+    if (!bar) return;
+    var t = curTrack();
+    var st = S.player || {};
+    if (!t) { bar.hidden = true; return; }
+    bar.hidden = false;
+    var title = document.getElementById('nowTitle');
+    var sub = document.getElementById('nowSub');
+    var prog = document.getElementById('nowProg');
+    var pp = document.getElementById('nowPP');
+    if (title) title.textContent = t.title || 'أغنية';
+    var playing = !!(audioEl && !audioEl.paused && audioEl.dataset.tid === t.id);
+    if (pp) pp.innerHTML = ic(playing ? 'pause' : 'play', 18);
+    var dur = (audioEl && isFinite(audioEl.duration) && audioEl.dataset.tid === t.id) ? audioEl.duration : 0;
+    var pos = (audioEl && audioEl.dataset.tid === t.id) ? audioEl.currentTime : 0;
+    if (sub) sub.textContent = dur ? fmtClock(pos) + ' / ' + fmtClock(dur) : (st.playing ? 'شغالة' : 'واقفة');
+    if (prog) prog.style.width = dur ? Math.min(100, (pos / dur) * 100) + '%' : '0%';
+  }
+
+  async function setPlayer(patch) {
+    if (!S.space) return;
+    var now = new Date().toISOString();
+    var prev = S.player || {};
+    var row = {
+      space_id: S.space.space_id,
+      track_id: patch.track_id !== undefined ? patch.track_id : (prev.track_id || null),
+      playing: patch.playing !== undefined ? patch.playing : !!prev.playing,
+      position_ms: patch.position_ms !== undefined ? patch.position_ms : (prev.position_ms || 0),
+      started_at: now,
+      changed_by: S.me,
+      updated_at: now
+    };
+    S.player = row;
+    var r = await db.from('player_state').upsert(row, { onConflict: 'space_id' });
+    if (r.error) toast('مش قادر أزامن التشغيل');
+  }
+
+  async function playTrack(t, silentSync) {
+    if (!t) return;
+    var a = ensureAudio(); if (!a) return;
+    var u = await sign(t.media_path);
+    if (!u) { toast('مش قادر أشغّل الأغنية'); return; }
+    if (a.dataset.tid !== t.id) {
+      a.src = u; a.dataset.tid = t.id;
+      if (t.duration_ms) a.dataset.dur = String(t.duration_ms);
+    }
+    try { await a.play(); } catch (e) { toast('دوس تاني على التشغيل'); }
+    paintNow();
+    if (!silentSync) await setPlayer({ track_id: t.id, playing: true, position_ms: Math.round((a.currentTime || 0) * 1000) });
+  }
+
+  async function applyRemotePlayer() {
+    var st = S.player;
+    if (!st || !st.track_id) { paintNow(); return; }
+    if (st.changed_by === S.me) { paintNow(); return; }
+    var t = curTrack();
+    if (!t) { await loadTracks(); t = curTrack(); }
+    if (!t) { paintNow(); return; }
+    var a = ensureAudio(); if (!a) return;
+    applyingRemote = true;
+    var u = await sign(t.media_path);
+    if (!u) { applyingRemote = false; return; }
+    if (a.dataset.tid !== t.id) { a.src = u; a.dataset.tid = t.id; }
+    var pos = (st.position_ms || 0) / 1000;
+    if (st.playing && st.started_at) pos += Math.max(0, (Date.now() - new Date(st.started_at).getTime()) / 1000);
+    try { a.currentTime = Math.max(0, pos); } catch (e) {}
+    if (st.playing) { try { await a.play(); } catch (e) {} } else { a.pause(); }
+    applyingRemote = false;
+    paintNow();
+    if (S.tab === 'music') renderMusic();
+  }
+
+  function renderMusic() {
+    var list = document.getElementById('musList');
+    var head = document.getElementById('musHead');
+    if (!list) return;
+    list.innerHTML = '';
+    if (head) {
+      head.innerHTML = '<button class="chipbtn chipbtn--accent" id="musAdd" type="button">' +
+        ic('plus', 15) + '<span>ضيف أغنية</span></button>' +
+        '<span class="musHead__n">' + ar((S.tracks || []).length) + ' أغنية</span>';
+      var add = head.querySelector('#musAdd');
+      if (add) add.addEventListener('click', function () { haptic(6); var fi = document.getElementById('fileAudio'); if (fi) fi.click(); });
+    }
+    var tracks = S.tracks || [];
+    if (!tracks.length) {
+      var e = el('div', 'empty');
+      e.innerHTML = '<i class="empty__ic">' + ic('sound', 34) + '</i><b>لسه مفيش أغاني</b>' +
+        '<span>ارفع أول أغنية، وهتشتغل عندك وعندها على طول.</span>';
+      list.appendChild(e);
+      return;
+    }
+    var st = S.player || {};
+    tracks.forEach(function (t) {
+      var playing = audioEl && !audioEl.paused && audioEl.dataset.tid === t.id;
+      var row = el('button', 'musRow' + (st.track_id === t.id ? ' on' : ''));
+      row.type = 'button';
+      row.innerHTML = '<span class="musRow__ic">' + ic(playing ? 'pause' : 'play', 18) + '</span>' +
+        '<span class="musRow__tx"><b>' + esc(t.title || 'أغنية') + '</b><i>' +
+        (st.track_id === t.id && st.playing ? 'شغالة دلوقتي' : (t.artist ? esc(t.artist) : 'أغنية')) + '</i></span>' +
+        '<span class="musRow__more" data-more="1">···</span>';
+      row.addEventListener('click', function (ev) {
+        haptic(6);
+        if (ev.target && ev.target.getAttribute('data-more')) { musicSheet(t); return; }
+        if (playing) {
+          audioEl.pause();
+          setPlayer({ track_id: t.id, playing: false, position_ms: Math.round((audioEl.currentTime || 0) * 1000) });
+          paintNow(); renderMusic();
+        } else {
+          playTrack(t).then(function () { renderMusic(); });
+        }
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function musicSheet(t) {
+    var box = openSheet('<h3 class="sh">' + esc(t.title || 'أغنية') + '</h3>' +
+      '<button class="btn" id="musPlay" type="button">شغّلها</button>' +
+      '<button class="btn btn--ghost" id="musRename" type="button">غيّر الاسم</button>' +
+      '<button class="btn btn--ghost phDel" id="musDel" type="button">امسح الأغنية</button>');
+    box.querySelector('#musPlay').addEventListener('click', function () { closeSheet(); playTrack(t).then(renderMusic); });
+    box.querySelector('#musRename').addEventListener('click', function () {
+      closeSheet();
+      var b2 = openSheet('<h3 class="sh">اسم الأغنية</h3><div class="fld"><input id="musName" maxlength="60" value="' + esc(t.title || '') + '"></div>' +
+        '<button class="btn" id="musSave" type="button">احفظ</button>');
+      b2.querySelector('#musSave').addEventListener('click', async function () {
+        var v = (b2.querySelector('#musName').value || '').trim();
+        if (!v) return;
+        var r = await db.from('tracks').update({ title: v }).eq('id', t.id);
+        if (r.error) return toast('مش قادر أحفظ');
+        closeSheet(); await loadTracks(); renderMusic(); toast('اتحفظ');
+      });
+    });
+    var del = box.querySelector('#musDel');
+    del.addEventListener('click', function () {
+      armDelete(del, async function () {
+        closeSheet();
+        var r = await db.from('tracks').delete().eq('id', t.id).select();
+        if (r.error || !r.data || !r.data.length) return toast('مش قادر أمسح');
+        if (t.media_path) await db.storage.from('media').remove([t.media_path]);
+        if ((S.player || {}).track_id === t.id) { if (audioEl) { audioEl.pause(); audioEl.dataset.tid = ''; } setPlayer({ track_id: null, playing: false, position_ms: 0 }); }
+        await loadTracks(); renderMusic(); paintNow(); toast('اتمسحت');
+      });
+    });
+  }
+
+  async function onAudio(e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f || !S.space) return;
+    if (f.size > 25 * 1024 * 1024) return toast('الأغنية أكبر من ٢٥ ميجا');
+    toast('بيرفع...');
+    var id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+    var type = f.type || 'audio/mpeg';
+    var path = S.space.space_id + '/music/' + id + '.' + ext(type);
+    var up = await db.storage.from('media').upload(path, f, { contentType: type });
+    if (up.error) return toast('مش قادر أرفع الأغنية');
+    var title = (f.name || 'أغنية').replace(/\.[^.]+$/, '');
+    var r = await db.from('tracks').insert({
+      space_id: S.space.space_id, title: title, media_path: path, media_type: type,
+      byte_size: f.size, added_by: S.me
+    });
+    if (r.error) return toast('مش قادر أحفظ الأغنية');
+    await loadTracks(); renderMusic(); toast('وصلت');
+  }
+
+  function bindMusic() {
+    var fi = document.getElementById('fileAudio');
+    if (fi && !fi.dataset.b) { fi.dataset.b = '1'; fi.addEventListener('change', onAudio); }
+    var pp = document.getElementById('nowPP');
+    if (pp && !pp.dataset.b) {
+      pp.dataset.b = '1';
+      pp.addEventListener('click', function () {
+        haptic(6);
+        var t = curTrack(); if (!t) return;
+        ensureAudio();
+        if (!audioEl.paused) {
+          audioEl.pause();
+          setPlayer({ track_id: t.id, playing: false, position_ms: Math.round((audioEl.currentTime || 0) * 1000) });
+        } else {
+          playTrack(t);
+        }
+        paintNow(); if (S.tab === 'music') renderMusic();
+      });
+    }
+    var op = document.getElementById('nowOpen');
+    if (op && !op.dataset.b) { op.dataset.b = '1'; op.addEventListener('click', function () { haptic(5); go('music'); }); }
+    paintNow();
   }
 
   /* ================= voice ================= */
@@ -2274,6 +2507,7 @@
     miss: function () { var b = $('#btnMiss'); if (b) b.click(); },
     hug: function () { var b = $('#btnHug'); if (b) b.click(); },
     photos: function () { S.mediaTab = 'photo'; go('gallery'); },
+    music: function () { go('music'); },
     videos: function () { S.mediaTab = 'video'; go('gallery'); },
     memories: function () { go('dates'); },
     events: function () { upcomingSheet(); },

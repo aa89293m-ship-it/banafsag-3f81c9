@@ -2320,7 +2320,7 @@
     function make(canvas) {
       var g = canvas.getContext('2d');
       var dpr = Math.min(2, window.devicePixelRatio || 1);
-      var st = { raf: null, running: false, w: 0, h: 0, t: 0, cards: [], last: 0 };
+      var st = { raf: null, running: false, w: 0, h: 0, t: 0, cards: [], slots: [], last: 0 };
       function mode() { try { return motionCfg().mode; } catch (e) { return 'full'; } }
       function intensity() { try { return motionCfg().scale / 100; } catch (e) { return 1; } }
       function mood() { try { return document.body.getAttribute('data-mood') || 'dusk'; } catch (e) { return 'dusk'; } }
@@ -2332,67 +2332,82 @@
         canvas.height = Math.round(st.h * dpr);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      function setCards(list) { st.cards = list; }
+      function setCards(list) {
+        st.cards = list;
+        var n = list.length;
+        if (!n) { st.slots = []; return; }
+        var reps = Math.max(1, Math.ceil(13 / n));
+        var out = [];
+        for (var r = 0; r < reps; r++) for (var i = 0; i < n; i++) out.push(list[i]);
+        st.slots = out.slice(0, 18);
+      }
 
-      function drawCore(cx, cy, t, dark) {
-        var pulse = 1 + Math.sin(t * 0.0016) * 0.06;
-        var R = 56 * pulse;
+      function core(cx, cy, t, dark) {
+        var pulse = 1 + Math.sin(t * 0.0018) * 0.08;
+        var R = 96 * pulse;
         var grd = g.createRadialGradient(cx, cy, 0, cx, cy, R);
-        grd.addColorStop(0, dark ? 'rgba(255,235,255,.95)' : 'rgba(255,255,255,.98)');
-        grd.addColorStop(.32, dark ? 'rgba(236,196,255,.55)' : 'rgba(216,180,254,.5)');
+        grd.addColorStop(0, 'rgba(255,255,255,1)');
+        grd.addColorStop(.16, dark ? 'rgba(255,236,255,.95)' : 'rgba(255,246,255,.98)');
+        grd.addColorStop(.42, dark ? 'rgba(244,150,255,.42)' : 'rgba(214,140,255,.34)');
         grd.addColorStop(1, 'rgba(168,85,247,0)');
         g.fillStyle = grd;
         g.beginPath(); g.arc(cx, cy, R, 0, 6.2832); g.fill();
-        g.strokeStyle = dark ? 'rgba(244,114,182,.5)' : 'rgba(168,85,247,.35)';
-        g.lineWidth = 1.3;
-        g.beginPath(); g.ellipse(cx, cy, 42 * pulse, 13 * pulse, 0, 0, 6.2832); g.stroke();
-        g.beginPath(); g.ellipse(cx, cy, 64 * pulse, 20 * pulse, 0, 0, 6.2832); g.stroke();
-        var core = g.createRadialGradient(cx, cy - 2, 0, cx, cy, 16);
-        core.addColorStop(0, '#ffffff');
-        core.addColorStop(.6, 'rgba(255,214,246,.9)');
-        core.addColorStop(1, 'rgba(244,114,182,0)');
-        g.fillStyle = core;
-        g.beginPath(); g.arc(cx, cy, 16, 0, 6.2832); g.fill();
+        var hot = g.createRadialGradient(cx, cy, 0, cx, cy, 20 * pulse);
+        hot.addColorStop(0, '#ffffff');
+        hot.addColorStop(.55, 'rgba(255,214,246,.9)');
+        hot.addColorStop(1, 'rgba(244,114,182,0)');
+        g.fillStyle = hot;
+        g.beginPath(); g.arc(cx, cy, 20 * pulse, 0, 6.2832); g.fill();
       }
 
-      function drawParticles(cx, cy, rot, dark) {
-        var n = Math.round((mode() === 'calm' ? 34 : 78) * Math.max(.4, Math.min(1.5, intensity())));
-        var span = Math.min(st.w, st.h) * 0.46;
-        for (var i = 0; i < n; i++) {
-          var p = i / n;
-          var a = rot * 2.4 + p * Math.PI * 5.2;
-          var rad = 16 + p * span;
-          var x = cx + Math.cos(a) * rad;
-          var y = cy + Math.sin(a) * rad * 0.34;
-          var al = (1 - p) * (dark ? 0.62 : 0.42);
-          g.fillStyle = i % 5 === 0 ? 'rgba(244,114,182,' + al + ')' : 'rgba(216,180,254,' + al + ')';
-          g.beginPath(); g.arc(x, y, 0.7 + 1.7 * (1 - p), 0, 6.2832); g.fill();
+      function arms(cx, cy, rot, R, dark) {
+        var armsN = mode() === 'calm' ? 2 : 3;
+        var M = Math.round((mode() === 'calm' ? 46 : 110) * Math.max(.4, Math.min(1.5, intensity())));
+        for (var k = 0; k < armsN; k++) {
+          for (var j = 0; j < M; j++) {
+            var u = j / M;
+            var ang = rot + k * (Math.PI * 2 / armsN) + u * Math.PI * 3.4;
+            var rad = R * (0.20 + 0.95 * u);
+            var z = Math.cos(ang);
+            var x = cx + Math.sin(ang) * rad * 1.04;
+            var y = cy + z * rad * 0.72;
+            var al = (1 - u) * (dark ? 0.5 : 0.36);
+            g.fillStyle = (j % 6 === 0) ? 'rgba(255,214,246,' + al + ')' : 'rgba(206,150,255,' + al + ')';
+            g.beginPath(); g.arc(x, y, 0.55 + 1.5 * (1 - u), 0, 6.2832); g.fill();
+          }
+        }
+        // spray off the core
+        var sp = Math.round((mode() === 'calm' ? 16 : 34) * Math.max(.4, Math.min(1.5, intensity())));
+        for (var s = 0; s < sp; s++) {
+          var q = (s / sp + (st.t * 0.00018)) % 1;
+          var a2 = s * 2.399 + st.t * 0.0004;
+          var rr2 = 12 + q * 120;
+          g.fillStyle = 'rgba(255,230,255,' + ((1 - q) * 0.55) + ')';
+          g.beginPath();
+          g.arc(cx + Math.cos(a2) * rr2, cy + Math.sin(a2) * rr2 * 0.55, 0.8, 0, 6.2832);
+          g.fill();
         }
       }
 
-      function drawCard(c, cx, cy, R, rot, i, n, dark) {
-        var a = rot + i * (Math.PI * 2 / n);
-        var z = Math.cos(a);
-        var x = cx + Math.sin(a) * R;
-        var y = cy + z * 74 + (i - (n - 1) / 2) * 4;
+      function card(c, cx, cy, x, y, ang, z, dark) {
         var depth = (z + 1) / 2;
-        var s = 0.46 + 0.54 * depth;
-        var sx = 0.5 + 0.5 * depth;
+        var s = 0.40 + 0.66 * depth;
+        var sx = 0.42 + 0.58 * depth;
         var cw = 86 * s, ch = 106 * s;
         g.save();
-        g.globalAlpha = 0.42 + 0.58 * depth;
+        g.globalAlpha = 0.34 + 0.66 * depth;
         g.translate(x, y);
-        g.rotate(Math.sin(a) * 0.16);
+        g.rotate(Math.sin(ang) * 0.2);
         g.scale(sx, 1);
-        g.shadowColor = 'rgba(0,0,0,.55)';
-        g.shadowBlur = 16 * s;
-        g.shadowOffsetY = 8 * s;
+        g.shadowColor = 'rgba(0,0,0,.6)';
+        g.shadowBlur = 18 * s;
+        g.shadowOffsetY = 9 * s;
         g.fillStyle = dark ? '#fdf7ff' : '#ffffff';
         rr(g, -cw / 2, -ch / 2, cw, ch, 5 * s);
         g.fill();
         g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
         var pad = 6 * s;
-        var pw = cw - pad * 2, ph = ch - pad * 2 - 14 * s;
+        var pw = cw - pad * 2, ph = ch - pad * 2 - 15 * s;
         g.save();
         rr(g, -cw / 2 + pad, -ch / 2 + pad, pw, ph, 2.5 * s);
         g.clip();
@@ -2404,12 +2419,12 @@
           else { dw = pw; dh = pw / ir; dx = -cw / 2 + pad; dy = -ch / 2 + pad + (ph - dh) / 2; }
           g.drawImage(im, dx, dy, dw, dh);
         } else {
-          g.fillStyle = dark ? 'rgba(168,85,247,.28)' : 'rgba(168,85,247,.16)';
+          g.fillStyle = dark ? 'rgba(168,85,247,.3)' : 'rgba(168,85,247,.16)';
           g.fillRect(-cw / 2 + pad, -ch / 2 + pad, pw, ph);
         }
         g.restore();
         g.fillStyle = 'rgba(244,114,182,.9)';
-        var hx = 0, hy = ch / 2 - 8 * s, hs = 4.2 * s;
+        var hx = 0, hy = ch / 2 - 8 * s, hs = 4.4 * s;
         g.beginPath();
         g.moveTo(hx, hy + hs * 0.9);
         g.bezierCurveTo(hx - hs * 1.6, hy - hs * 0.2, hx - hs * 0.6, hy - hs * 1.2, hx, hy - hs * 0.35);
@@ -2424,18 +2439,28 @@
         var dark = mood() !== 'day';
         var cx = st.w / 2, cy = st.h * 0.5;
         g.clearRect(0, 0, st.w, st.h);
-        var speed = mode() === 'calm' ? 0.00013 : 0.00036;
+        var speed = mode() === 'calm' ? 0.00009 : 0.00026;
         var rot = st.t * speed;
-        drawParticles(cx, cy, rot, dark);
-        var list = st.cards, n = list.length;
+        var R = Math.min(st.w * 0.5, st.h * 0.44);
+        arms(cx, cy, rot, R, dark);
+        var n = st.slots.length;
         if (n) {
           var order = [];
-          for (var i = 0; i < n; i++) order.push({ i: i, z: Math.cos(rot + i * (Math.PI * 2 / n)) });
+          for (var i = 0; i < n; i++) {
+            var u = i / n;
+            var ang = rot + u * Math.PI * 3.4;
+            order.push({ i: i, ang: ang, u: u, z: Math.cos(ang) });
+          }
           order.sort(function (p, q) { return p.z - q.z; });
-          var R = Math.min(st.w * 0.42, 162);
-          for (var k = 0; k < order.length; k++) drawCard(list[order[k].i], cx, cy, R, rot, order[k].i, n, dark);
+          for (var k = 0; k < order.length; k++) {
+            var it = order[k];
+            var rad = R * (0.52 + 0.62 * it.u);
+            var x = cx + Math.sin(it.ang) * rad * 1.04;
+            var y = cy + it.z * rad * 0.72;
+            card(st.slots[it.i], cx, cy, x, y, it.ang, it.z, dark);
+          }
         }
-        drawCore(cx, cy, st.t, dark);
+        core(cx, cy, st.t, dark);
       }
 
       function loop(ts) {

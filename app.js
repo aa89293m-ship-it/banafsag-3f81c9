@@ -1496,8 +1496,8 @@
 
   /* ---------- sound engine ---------- */
   function sndCfg() {
-    try { return Object.assign({ start: 1, ui: 1, notif: 1, vol: 70, mute: 0 }, JSON.parse(localStorage.getItem('semsemty.snd') || '{}')); }
-    catch (e) { return { start: 1, ui: 1, notif: 1, vol: 70, mute: 0 }; }
+    try { return Object.assign({ start: 1, ui: 0, notif: 1, vol: 70, mute: 0 }, JSON.parse(localStorage.getItem('semsemty.snd') || '{}')); }
+    catch (e) { return { start: 1, ui: 0, notif: 1, vol: 70, mute: 0 }; }
   }
   function sndSet(o) { localStorage.setItem('semsemty.snd', JSON.stringify(o)); }
   function playSnd(kind) {

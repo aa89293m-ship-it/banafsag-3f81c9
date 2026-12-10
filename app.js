@@ -2336,50 +2336,30 @@
         canvas.height = Math.round(st.h * dpr);
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      function setCards(list) { st.count = 18; }
-
-      function photo(i, x, y, w, h) {
-        var t = TONES[i % TONES.length];
-        var grd = g.createLinearGradient(x, y, x + w, y + h);
-        grd.addColorStop(0, t[0]);
-        grd.addColorStop(1, t[1]);
-        g.fillStyle = grd;
-        g.fillRect(x, y, w, h);
-        g.fillStyle = 'rgba(20,4,18,.22)';
-        g.beginPath();
-        g.ellipse(x + w * 0.5, y + h * 0.78, w * 0.32, h * 0.2, 0, 0, 6.2832);
-        g.fill();
-        g.fillStyle = 'rgba(255,255,255,.55)';
-        g.beginPath();
-        g.arc(x + w * 0.72, y + h * 0.26, Math.max(1.2, w * 0.08), 0, 6.2832);
-        g.fill();
+      function setCards(list) {
+        var n = list.length;
+        if (!n) { st.slots = []; return; }
+        var reps = Math.max(1, Math.ceil(18 / n));
+        var out = [];
+        for (var r = 0; r < reps; r++) for (var i = 0; i < n; i++) out.push(list[i]);
+        st.slots = out.slice(0, 18);
       }
 
-      function card(i, x, y, cw, ch, alpha, dark) {
+      function card(im, x, y, cw, ch, alpha) {
         g.save();
         g.globalAlpha = alpha;
-        g.shadowColor = 'rgba(0,0,0,.65)';
-        g.shadowBlur = 6;
-        g.shadowOffsetY = 2;
-        g.fillStyle = dark ? '#fff6fb' : '#ffffff';
-        rr(g, x - cw / 2, y - ch / 2, cw, ch, 2.6);
-        g.fill();
-        g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
-        var pad = 2.4;
-        var pw = cw - pad * 2, ph = ch - pad * 2 - 6;
-        g.save();
-        g.beginPath();
-        g.rect(x - cw / 2 + pad, y - ch / 2 + pad, pw, ph);
+        rr(g, x - cw / 2, y - ch / 2, cw, ch, 3);
         g.clip();
-        photo(i, x - cw / 2 + pad, y - ch / 2 + pad, pw, ph);
-        g.restore();
-        g.fillStyle = 'rgba(255,60,150,.85)';
-        var hs = Math.max(1.4, cw * 0.055), hx = x, hy = y + ch / 2 - 3.4;
-        g.beginPath();
-        g.moveTo(hx, hy + hs);
-        g.bezierCurveTo(hx - hs * 1.7, hy - hs * 0.1, hx - hs * 0.7, hy - hs * 1.3, hx, hy - hs * 0.4);
-        g.bezierCurveTo(hx + hs * 0.7, hy - hs * 1.3, hx + hs * 1.7, hy - hs * 0.1, hx, hy + hs);
-        g.fill();
+        if (im && im.complete && im.naturalWidth) {
+          var ir = im.naturalWidth / im.naturalHeight, br = cw / ch;
+          var dw, dh, dx, dy;
+          if (ir > br) { dh = ch; dw = ch * ir; dx = x - cw / 2 + (cw - dw) / 2; dy = y - ch / 2; }
+          else { dw = cw; dh = cw / ir; dx = x - cw / 2; dy = y - ch / 2 + (ch - dh) / 2; }
+          g.drawImage(im, dx, dy, dw, dh);
+        } else {
+          g.fillStyle = 'rgba(255,90,190,.25)';
+          g.fillRect(x - cw / 2, y - ch / 2, cw, ch);
+        }
         g.restore();
       }
 
@@ -2446,7 +2426,7 @@
         var speed = mode() === 'calm' ? 0.00011 : 0.00032;
         var rot = st.t * speed;
         particles(cx, cy, rot, rx, ry, dark);
-        var n = st.count;
+        var n = st.slots.length || st.count;
         var cw = Math.max(26, st.w * 0.095), ch = cw * 1.24;
         var order = [];
         for (var i = 0; i < n; i++) {
@@ -2458,8 +2438,8 @@
           var it = order[k];
           var x = cx + Math.cos(it.a) * rx;
           var y = cy + it.z * ry - 4;
-          var alpha = 0.45 + 0.55 * ((it.z + 1) / 2);
-          card(it.i, x, y, cw, ch, alpha, dark);
+          var alpha = 0.42 + 0.58 * ((it.z + 1) / 2);
+          card(st.slots[it.i], x, y, cw, ch, alpha);
         }
         core(cx, cy, st.t, dark);
       }
@@ -2489,24 +2469,69 @@
   })();
 
   var starsScene = null;
+  var RING_KEY = 'semsemty.ring';
+  function ringIds() {
+    var raw = null;
+    try { raw = localStorage.getItem(RING_KEY); } catch (e) {}
+    if (raw) { try { var a = JSON.parse(raw); if (Array.isArray(a)) return a; } catch (e) {} }
+    return (S.posts || []).filter(function (p) { return p.kind === 'photo'; }).slice(0, 8).map(function (p) { return p.id; });
+  }
+  function setRing(a) { try { localStorage.setItem(RING_KEY, JSON.stringify(a)); } catch (e) {} }
+  function inRing(id) { return ringIds().indexOf(id) > -1; }
+
+  function ringSheet(mode) {
+    var all = (S.posts || []).filter(function (p) { return p.kind === 'photo'; });
+    var list = mode === 'del' ? all.filter(function (p) { return inRing(p.id); }) : all;
+    var title = mode === 'del' ? 'شيل صور' : 'ضيف صور';
+    var box = openSheet('<h3 class="sh">' + title + '</h3><p class="shSub">' +
+      (mode === 'del' ? 'دوس على الصورة تشيلها من الفلك.' : 'دوس على الصورة تنزلها في الفلك.') +
+      '</p><div class="ringPick" id="ringPick"></div>');
+    var g = box.querySelector('#ringPick');
+    if (!list.length) { g.appendChild(el('div', 'shSub', mode === 'del' ? 'الفلك فاضي.' : 'لسه مفيش صور.')); return; }
+    list.forEach(function (p) {
+      var b = el('button', 'ringPick__i' + (inRing(p.id) ? ' on' : ''));
+      b.type = 'button';
+      var im = el('img'); im.alt = '';
+      b.appendChild(im);
+      sign(p.media_path).then(function (u) { if (u) im.src = u; });
+      b.addEventListener('click', function () {
+        var ids = ringIds(), i = ids.indexOf(p.id);
+        if (i > -1) ids.splice(i, 1); else ids.push(p.id);
+        setRing(ids);
+        haptic(5);
+        b.classList.toggle('on');
+        startStars();
+        if (mode === 'del' && !inRing(p.id)) b.remove();
+      });
+      g.appendChild(b);
+    });
+  }
+
+  function bindRing() {
+    var a = document.getElementById('ringAdd'), d = document.getElementById('ringDel');
+    if (a && !a.dataset.b) { a.dataset.b = '1'; a.addEventListener('click', function () { haptic(6); ringSheet('add'); }); }
+    if (d && !d.dataset.b) { d.dataset.b = '1'; d.addEventListener('click', function () { haptic(6); ringSheet('del'); }); }
+  }
+
   async function startStars() {
     var c = document.getElementById('starsCanvas');
     if (!c) return;
+    bindRing();
     if (!starsScene) starsScene = Stars.make(c);
     starsScene.resize();
-    var ids = starList();
+    var ids = ringIds();
     var photos = (S.posts || []).filter(function (p) { return p.kind === 'photo' && ids.indexOf(p.id) > -1; });
     var em = document.getElementById('starsEmpty');
     if (em) em.hidden = photos.length > 0;
     var meta = document.getElementById('starsMeta');
-    if (meta) meta.innerHTML = photos.length ? '<i>' + ar(photos.length) + ' صور مهمة</i>' : '<i>لسه مفيش صور مهمة</i>';
+    if (meta) meta.innerHTML = photos.length ? '<i>' + ar(photos.length) + ' صور في الفلك</i>' : '<i>الفلك فاضي</i>';
     var out = [];
-    for (var i = 0; i < photos.length && i < 9; i++) {
+    for (var i = 0; i < photos.length && i < 12; i++) {
       var u = await sign(photos[i].media_path);
       if (!u) continue;
       var im = new Image();
       im.src = u;
-      out.push({ img: im, id: photos[i].id });
+      out.push(im);
     }
     starsScene.setCards(out);
     starsScene.start();

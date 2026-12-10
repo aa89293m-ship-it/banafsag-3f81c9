@@ -4,6 +4,7 @@
 
   var SB_URL = 'https://obcdndfgipnwdrqgiptr.supabase.co';
   var SB_KEY = 'sb_publishable_AvZuOolYh-cSWNg0SvtcMw_OSlXRQfy';
+  var SNAP_KEY = 'semsemty.snap';
   var db = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
   var D = window.GIFT_DATA || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -57,8 +58,15 @@
 
     var pre = null;
     try { pre = JSON.parse(localStorage.getItem('semsemty.space') || 'null'); } catch (e) {}
-    S.fast = !!(pre && pre.space_id && localStorage.getItem('semsemty.on') === '1');
-    if (S.fast) { S.space = pre; toLock(); }
+    var pair = (location.hash.match(/pair=([A-Za-z0-9]+)/) || [])[1];
+    var savedUser = cachedAuthUser();
+    S.fast = !!(pre && pre.space_id && savedUser && localStorage.getItem('semsemty.on') === '1' && !pair && cacheMatchesUser(pre.space_id, savedUser.id));
+    if (S.fast) {
+      S.space = pre; S.me = savedUser.id; S.accountEmail = savedUser.email || null;
+      hydrateSnap(); toLock();
+      revalidateCachedSession(savedUser.id);
+      return;
+    }
     try {
       var s = await db.auth.getSession();
       if (!s.data.session) { var r = await db.auth.signInAnonymously(); if (r.error) throw r.error; s = await db.auth.getSession(); }
@@ -66,19 +74,11 @@
       S.accountEmail = s.data.session.user.email || null;
     } catch (e) { toast('مش قادر أوصل دلوقتي'); }
 
-    var pair = (location.hash.match(/pair=([A-Za-z0-9]+)/) || [])[1];
     if (pair) {
       var ok = await redeem(pair);
       history.replaceState(null, '', location.pathname + location.search);
       if (ok) { localStorage.setItem('semsemty.on', '1'); return toLock(); }
       toast('اللينك مش شغال أو مستعمل قبل كده');
-    }
-    if (S.fast) {
-      mySpace().then(function (fresh) {
-        if (fresh) { S.space = fresh; cacheSpace(); }
-        else { localStorage.removeItem('semsemty.space'); localStorage.removeItem('semsemty.on'); }
-      });
-      return;
     }
     var sp = await mySpace();
     if (sp) { S.space = sp; localStorage.setItem('semsemty.on', '1'); cacheSpace(); return toLock(); }
@@ -172,8 +172,53 @@
     try { if (S.space) localStorage.setItem('semsemty.space', JSON.stringify(S.space)); } catch (e) {}
   }
 
+  function cachedAuthUser() {
+    try {
+      var ref = SB_URL.replace(/^https?:\/\//, '').split('.')[0];
+      var saved = JSON.parse(localStorage.getItem('sb-' + ref + '-auth-token') || 'null');
+      if (saved && saved.currentSession) saved = saved.currentSession;
+      if (saved && saved.session) saved = saved.session;
+      return saved && saved.user && saved.user.id ? saved.user : null;
+    } catch (e) { return null; }
+  }
+
+  function cacheMatchesUser(spaceId, userId) {
+    try {
+      var snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+      return !!(snap && snap.sid === spaceId && (snap.members || []).some(function (m) { return m.user_id === userId; }));
+    } catch (e) { return false; }
+  }
+
+  function revalidateCachedSession(userId) {
+    (async function () {
+      try {
+        var auth = await db.auth.getSession();
+        var session = auth && auth.data && auth.data.session;
+        if (!session) {
+          var anon = await db.auth.signInAnonymously();
+          session = anon && anon.data && anon.data.session;
+        }
+        if (!session || !session.user) return;
+        if (session.user.id !== userId) {
+          S.fast = false; S.space = null; S.me = session.user.id;
+          localStorage.removeItem('semsemty.space'); localStorage.removeItem('semsemty.on');
+          firstRun(false); return;
+        }
+        S.me = session.user.id; S.accountEmail = session.user.email || null;
+        var result = await db.rpc('my_space');
+        if (result.error) return;
+        var fresh = result.data && result.data.length ? result.data[0] : null;
+        if (fresh) { S.space = await hydrateSpace(fresh); cacheSpace(); }
+        else {
+          S.fast = false; S.space = null;
+          localStorage.removeItem('semsemty.space'); localStorage.removeItem('semsemty.on');
+          firstRun(true);
+        }
+      } catch (e) { /* cached home remains available offline */ }
+    })();
+  }
+
   /* ---------- offline-first cache: last known data + signed media urls ---------- */
-  var SNAP_KEY = 'semsemty.snap';
   function saveSnap() {
     if (!S.space) return;
     try {
@@ -214,10 +259,21 @@
     } catch (e) {}
   }
 
+  async function hydrateSpace(space) {
+    if (!space || !space.space_id) return space;
+    var r = await db.from('spaces').select('cover_path,created_at').eq('id', space.space_id).maybeSingle();
+    if (!r.error && r.data) {
+      space.cover_path = r.data.cover_path;
+      space.created_at = r.data.created_at;
+    }
+    var cover = space.cover_path;
+    if (cover == null || cover === '' || String(cover).trim().toLowerCase() === 'null') space.cover_path = null;
+    return space;
+  }
   async function mySpace() {
     var r = await db.rpc('my_space');
     if (r.error || !r.data || !r.data.length) return null;
-    return r.data[0];
+    return await hydrateSpace(r.data[0]);
   }
   async function redeem(token) {
     var r = await db.rpc('redeem_pair', { p_token: token });
@@ -440,7 +496,7 @@
     pollT = setInterval(function () {
       if (document.hidden || !S.space) return;
       refreshAll();
-    }, 45000);
+    }, 15000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && S.space && !$('#app').hidden) refreshAll();
     });
@@ -460,11 +516,15 @@
         else if (ACT[a.kind]) toast(memberName(a.actor) + ' ' + ACT[a.kind].t);
         if (S.notif) blip(840, .12);
       });
-      if (S.tab === 'home') { renderTop(); renderDatesRow(); renderStatusRow(); renderMoodButton(); renderTimeline(); }
+      if (S.tab === 'home') { renderHome(); }
       if (S.tab === 'garden') { renderGarden(); renderPet(); }
       if (S.tab === 'gallery') renderGallery();
       if (S.tab === 'voice') renderVoice();
+      if (S.tab === 'msgs') renderMsgs();
+      if (S.tab === 'space') renderSpace();
       if (S.tab === 'dates') renderDates();
+      if (S.tab === 'music') renderMusic();
+      if (S.tab === 'home' || S.tab === 'space') renderSpace();
     } catch (e) {}
     polling = false;
   }
@@ -653,7 +713,11 @@
         if (!mine && S.notif) { blip(880, .12); toast('وصلتك حاجة جديدة'); }
         if (!mine) badge();
         schedule('posts', function () {
-          loadPosts().then(function () { if (S.tab === 'gallery') renderGallery(); if (S.tab === 'voice') renderVoice(); });
+          loadPosts().then(function () {
+            if (S.tab === 'gallery') renderGallery();
+            if (S.tab === 'voice') renderVoice();
+            if (S.tab === 'msgs') renderMsgs();
+          });
         });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dates', filter: 'space_id=eq.' + sid }, function () {
@@ -853,10 +917,17 @@
   }
   async function loadCover() {
     var p = S.space && S.space.cover_path;
-    if (!p) { $('#coverImg').removeAttribute('src'); coverEmpty(true); return; }
-    coverEmpty(false);
+    if (p == null || p === '' || String(p).trim().toLowerCase() === 'null') {
+      if (S.space) S.space.cover_path = null;
+      $('#coverImg').removeAttribute('src'); coverEmpty(true); return;
+    }
+    var img = $('#coverImg'), previous = img && img.getAttribute('src');
     var u = await sign(p);
-    if (u) $('#coverImg').src = u; else coverEmpty(true);
+    if (u) { img.src = u; coverEmpty(false); applyCrop(); }
+    else {
+      if (previous) { img.src = previous; coverEmpty(false); }
+      toast('مش قادر أحمّل صورة المساحة دلوقتي');
+    }
   }
   /* ---------- photo crop / position (§4) ---------- */
   var CROP = { z: 1, tx: 0, ty: 0 };
@@ -947,7 +1018,7 @@
     var old = S.space.cover_path;
     var r = await db.rpc('set_cover', { p_path: null });
     if (r.error) return toast('مش قادر أشيلها');
-    S.space.cover_path = null; coverEmpty(true);
+    S.space.cover_path = null; cacheSpace(); coverEmpty(true);
     if (old) await db.storage.from('media').remove([old]);
     toast('اتشالت'); if (S.tab === 'settings') renderSettings();
   }
@@ -957,13 +1028,17 @@
     var up = await db.storage.from('media').upload(path, blob, { contentType: type });
     if (up.error) return toast('مش قادر أحفظ الصورة');
     var r = await db.rpc('set_cover', { p_path: path });
-    if (r.error) return toast('مش قادر أحفظ الصورة');
+    if (r.error) {
+      await db.storage.from('media').remove([path]);
+      return toast('الصورة اترفعت، بس مش قادر أربطها بالمساحة');
+    }
     S.space.cover_path = path;
     var u = await sign(path);
-    if (u) { $('#coverImg').src = u; }
-    coverEmpty(false);
-    applyCrop();
-    toast('بقت صورتنا'); if (S.tab === 'settings') renderSettings();
+    if (u) { $('#coverImg').src = u; coverEmpty(false); applyCrop(); }
+    else toast('الصورة اتحفظت، بس مش قادر أحمّلها دلوقتي');
+    cacheSpace();
+    if (S.tab === 'settings') renderSettings();
+    if (u) toast('بقت صورتنا');
   }
 
   /* ---------- shared: a small stat strip at the top of a screen ---------- */
@@ -3445,11 +3520,17 @@
   }
 
   async function logActivity(kind, note) {
-    if (!S.space) return;
-    var r = await db.from('activity').insert({ space_id: S.space.space_id, actor: S.me, kind: kind, note: note || null });
+    if (!S.space || !S.me) return;
+    var r = await db.from('activity').insert({ space_id: S.space.space_id, actor: S.me, kind: kind, note: note || null }).select().single();
     if (r.error) { toast('مش قادر أسجّلها دلوقتي'); return; }
-    await loadActivity();
+    if (r.data) {
+      if (!S.activity) S.activity = [];
+      if (!S.activity.some(function (a) { return a.id === r.data.id; })) S.activity.push(r.data);
+      seenAct[r.data.id] = 1;
+    }
     if (S.tab === 'home') renderTimeline();
+    saveSnap();
+    loadActivity().then(function () { if (S.tab === 'home') renderTimeline(); });
   }
 
   /* ---------- moment overlay ---------- */
@@ -4731,8 +4812,9 @@
     if (r.error) { toast('مش قادر أبعت، جرّب تاني'); return; }
     inp.value = ''; inp.style.height = '';
     haptic(8);
-    await loadPosts();
-    renderMsgs(); renderSpace();
+    var sent = r.data;
+    if (sent && !(S.posts || []).some(function (p) { return p.id === sent.id; })) S.posts.push(sent);
+    renderMsgs(); renderSpace(); saveSnap();
     toast('وصلت');
   }
 

@@ -1339,3 +1339,89 @@ html.intro-on{overflow:hidden}
 .photoCard__frame.is-empty .photoCard__empty{inset:96px 14px 18px}
 .photoCard__frame.is-empty .photoCard__mark span{font-size:clamp(32px,10.5vw,42px);
   text-shadow:0 2px 10px rgba(12,5,24,.85),0 8px 34px rgba(168,85,247,.95),0 0 70px rgba(168,85,247,.6)}
+/* ============================================================
+   §6 — "مساحتنا" LAUNCHER (four different layouts, one hub)
+   ============================================================ */
+.spHead{position:relative;padding:calc(env(safe-area-inset-top,0px) + 22px) 20px 6px;overflow:hidden}
+.spHead::before{content:'';position:absolute;inset:-40% -20% auto;height:150%;pointer-events:none;
+  background:radial-gradient(60% 60% at 70% 0%,rgba(168,85,247,.34),transparent 70%)}
+.spHead__k{position:relative;font-size:11px;font-weight:800;letter-spacing:1.4px;color:#c9a2ff;text-transform:uppercase}
+.spHead__t{position:relative;margin:8px 0 6px;font-size:34px;font-weight:900;letter-spacing:-1px;line-height:1.2;
+  padding-bottom:6px;background:linear-gradient(180deg,#fff,#e6d2ff 55%,#b98bff);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.spHead__s{position:relative;font-size:12.5px;line-height:1.8;color:#a795bd;max-width:280px}
+
+.spCat{margin:22px 16px 0}
+.spCat__h{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.spCat__h h3{font-size:16px;font-weight:800;color:#f3ecff;letter-spacing:-.2px}
+.spCat__h i{font-style:normal;font-size:11px;color:var(--dim);margin-inline-start:auto}
+.spCat__dot{width:9px;height:9px;border-radius:3px;transform:rotate(45deg)}
+.spCat__dot--a{background:linear-gradient(180deg,#f0abfc,#a855f7)}
+.spCat__dot--b{background:linear-gradient(180deg,#93c5fd,#6366f1)}
+.spCat__dot--c{background:linear-gradient(180deg,#86efac,#22c55e)}
+.spCat__dot--d{background:linear-gradient(180deg,#fdba74,#f43f5e)}
+
+/* 1 · communication — soft square tiles */
+.spGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.spTile{display:grid;justify-items:start;gap:3px;padding:15px 14px;border-radius:22px;text-align:start;
+  background:linear-gradient(160deg,rgba(240,171,252,.16),rgba(88,28,135,.22));
+  border:1px solid rgba(240,171,252,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.13);
+  transition:transform .16s ease,box-shadow .2s ease}
+.spTile:active{transform:scale(.975);box-shadow:0 0 0 1px rgba(240,171,252,.4)}
+.spTile__ic{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;margin-bottom:6px;
+  color:#fff;background:linear-gradient(160deg,rgba(168,85,247,.85),rgba(88,28,135,.6));
+  box-shadow:0 10px 22px -14px rgba(168,85,247,.9),inset 0 1px 0 rgba(255,255,255,.25)}
+.spTile b{font-size:13px;font-weight:800;color:#fff;line-height:1.35}
+.spTile i{font-style:normal;font-size:10.5px;color:#bda9d4}
+
+/* 2 · memories — a horizontal shelf of tall cards */
+.spStrip{display:flex;gap:11px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.spStrip::-webkit-scrollbar{display:none}
+.spCard{flex:0 0 132px;scroll-snap-align:start;display:grid;justify-items:start;gap:4px;padding:15px 14px 17px;
+  border-radius:22px;text-align:start;position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.spCard::after{content:'';position:absolute;width:90px;height:90px;border-radius:50%;inset-inline-end:-30px;top:-34px;
+  background:radial-gradient(circle,rgba(255,255,255,.22),transparent 68%)}
+.spCard--photos{background:linear-gradient(165deg,#6d28d9,#3b1170)}
+.spCard--videos{background:linear-gradient(165deg,#4338ca,#1e1b4b)}
+.spCard--dates{background:linear-gradient(165deg,#be185d,#4c0519)}
+.spCard--events{background:linear-gradient(165deg,#0e7490,#083344)}
+.spCard__ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;margin-bottom:8px;
+  color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24)}
+.spCard b{font-size:14px;font-weight:900;color:#fff}
+.spCard i{font-style:normal;font-size:10.5px;color:rgba(255,255,255,.72)}
+
+/* 3 · our world — one featured scene + quiet rows */
+.spHero{width:100%;display:flex;align-items:center;gap:14px;padding:16px;border-radius:26px;text-align:start;
+  background:radial-gradient(120% 120% at 15% 0%,rgba(34,197,94,.28),rgba(11,40,24,.75) 62%,rgba(8,20,14,.92));
+  border:1px solid rgba(134,239,172,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 24px 50px -34px #000}
+.spHero__art{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;color:#eafff0;
+  background:radial-gradient(circle at 40% 30%,rgba(134,239,172,.45),rgba(21,128,61,.35));
+  border:1px solid rgba(134,239,172,.35)}
+.spHero__tx{flex:1;min-width:0;display:grid;gap:3px}
+.spHero__tx b{font-size:16px;font-weight:900;color:#fff}
+.spHero__tx i{font-style:normal;font-size:11.5px;color:#a7d9b9}
+.spHero__go{color:#8fe3ac}
+.spRows{display:grid;gap:8px;margin-top:9px}
+.spRow{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:18px;text-align:start;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.022));
+  border:1px solid rgba(201,154,255,.14);color:#d9cdea}
+.spRow__ic{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;color:#d8f5e2;
+  background:rgba(34,197,94,.16);border:1px solid rgba(134,239,172,.22)}
+.spRow b{flex:1;font-size:12.5px;font-weight:800;color:#f0e7fb}
+
+/* 4 · personalisation — colour-swatch rows */
+.spList{display:grid;gap:0;border-radius:22px;overflow:hidden;
+  border:1px solid rgba(201,154,255,.16);background:rgba(255,255,255,.035)}
+.spLine{display:flex;align-items:center;gap:12px;padding:14px 15px;text-align:start;color:#d9cdea}
+.spLine+.spLine{border-top:1px solid rgba(255,255,255,.07)}
+.spLine__sw{width:26px;height:26px;border-radius:9px;flex:0 0 auto;border:1px solid rgba(255,255,255,.25)}
+.spLine__sw--1{background:linear-gradient(140deg,#a855f7,#f0abfc)}
+.spLine__sw--2{background:linear-gradient(140deg,#1e1b4b,#6d28d9)}
+.spLine__sw--3{background:linear-gradient(140deg,#f59e0b,#f43f5e)}
+.spLine__sw--4{background:linear-gradient(140deg,#334155,#0f172a)}
+.spLine b{font-size:13px;font-weight:800;color:#f0e7fb}
+.spLine i{font-style:normal;font-size:10.5px;color:var(--dim);margin-inline-start:auto}
+
+/* dock: three items only */
+#dock{grid-template-columns:repeat(3,1fr)}

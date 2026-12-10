@@ -387,6 +387,12 @@
     var bl = $('#btnLockTop') || $('#btnLockPhoto');
     if (bl) bl.addEventListener('click', function (e) { e.stopPropagation(); haptic(8); toLock(); });
     $('#btnCover').addEventListener('click', function () { pickCover(); });
+    var sp = $('#scr-space');
+    if (sp) sp.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var fn = SPACE_ACT[b.getAttribute('data-act')];
+      if (fn) { haptic(7); fn(); }
+    });
     var bc = $('#btnCrop'); if (bc) bc.addEventListener('click', function (e) { e.stopPropagation(); openCrop(); });
     $('#coverEmpty').addEventListener('click', function () { pickCover(); });
     $('#btnCoverDel').addEventListener('click', function (e) { e.stopPropagation(); confirmCoverRemove(); });
@@ -410,12 +416,13 @@
 
   function go(tab) {
     S.tab = tab;
-    ['home', 'dates', 'gallery', 'voice', 'garden', 'settings'].forEach(function (k) {
+    ['home', 'space', 'dates', 'gallery', 'voice', 'garden', 'settings'].forEach(function (k) {
       var s = $('#scr-' + k); if (s) s.hidden = (k !== tab);
     });
     $$('#dock button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-go') === tab); });
     S.badge = 0; $$('.dock__badge').forEach(function (n) { n.remove(); });
     if (tab === 'home') renderHome();
+    if (tab === 'space') renderSpace();
     if (tab === 'dates') renderDates();
     if (tab === 'gallery') renderGallery();
     if (tab === 'voice') renderVoice();
@@ -1275,6 +1282,43 @@
     row.appendChild(el('span', 'mini', value));
     return row;
   }
+
+
+  /* ---------- §6 "مساحتنا" launcher ---------- */
+  function renderSpace() {
+    var posts = S.posts || [];
+    var n = posts.filter(function (p) { return p.kind === 'photo' || p.kind === 'video'; }).length;
+    var c = $('#spMemCount');
+    if (c) c.textContent = n ? ar(n) + ' حاجة' : 'لسه فاضية';
+  }
+  var SPACE_ACT = {
+    messages: function () { go('voice'); },
+    voicenote: function () { go('voice'); setTimeout(function () { var b = $('#btnRec'); if (b) b.click(); }, 420); },
+    miss: function () { var b = $('#btnMiss'); if (b) b.click(); },
+    hug: function () { var b = $('#btnHug'); if (b) b.click(); },
+    photos: function () { go('gallery'); },
+    videos: function () { go('gallery'); },
+    memories: function () { go('dates'); },
+    events: function () { go('dates'); setTimeout(function () { var b = $('#btnAddDate'); if (b) b.click(); }, 420); },
+    garden: function () { go('garden'); },
+    pet: function () {
+      go('garden');
+      setTimeout(function () {
+        var t = document.querySelector('#gardenTabs [data-g="pet"]'); if (t) t.click();
+      }, 260);
+    },
+    status: function () { var b = $('#btnMood'); if (b) b.click(); },
+    counters: function () {
+      go('home');
+      setTimeout(function () {
+        var el2 = $('#daysNum'); if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 380);
+    },
+    themes: function () { go('settings'); },
+    walls: function () { go('settings'); },
+    frames: function () { go('settings'); },
+    settings: function () { go('settings'); }
+  };
 
   function renderSettings() {
     var list = $('#settingsList'); list.innerHTML = '';

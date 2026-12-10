@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="app.css?v=36">
+  <link rel="stylesheet" href="app.css?v=37">
 </head>
 <body>
 
@@ -182,6 +182,83 @@
     <div class="statusRow" id="statusRow"></div>
   </section>
 
+  <!-- OUR SPACE (launcher) -->
+  <section class="scr" id="scr-space" hidden>
+    <div class="spHead">
+      <span class="spHead__k">كل حاجة بتاعتنا في مكان واحد</span>
+      <h2 class="spHead__t">مساحتنا</h2>
+      <p class="spHead__s">اختار الباب اللي عايزه، من غير ما الشريط تحت يبقى زحمة.</p>
+    </div>
+
+    <div class="spCat">
+      <div class="spCat__h"><span class="spCat__dot spCat__dot--a"></span><h3>التواصل</h3><i>بينا وبس</i></div>
+      <div class="spGrid">
+        <button class="spTile" data-act="messages" type="button">
+          <span class="spTile__ic" data-ic="bell" data-sz="20"></span>
+          <b>الرسائل</b><i>كلامنا كله</i>
+        </button>
+        <button class="spTile" data-act="voicenote" type="button">
+          <span class="spTile__ic" data-ic="mic" data-sz="20"></span>
+          <b>التسجيلات الصوتية</b><i>صوتنا</i>
+        </button>
+        <button class="spTile" data-act="miss" type="button">
+          <span class="spTile__ic" data-ic="heart" data-sz="20"></span>
+          <b>وحشتني</b><i>قولها في ثانية</i>
+        </button>
+        <button class="spTile" data-act="hug" type="button">
+          <span class="spTile__ic" data-ic="hug" data-sz="20"></span>
+          <b>الأحضان الافتراضية</b><i>حضن من بعيد</i>
+        </button>
+      </div>
+    </div>
+
+    <div class="spCat">
+      <div class="spCat__h"><span class="spCat__dot spCat__dot--b"></span><h3>الذكريات</h3><i id="spMemCount">لسه</i></div>
+      <div class="spStrip">
+        <button class="spCard spCard--photos" data-act="photos" type="button">
+          <span class="spCard__ic" data-ic="image" data-sz="24"></span>
+          <b>الصور</b><i>كل صورة لينا</i>
+        </button>
+        <button class="spCard spCard--videos" data-act="videos" type="button">
+          <span class="spCard__ic" data-ic="film" data-sz="24"></span>
+          <b>الفيديوهات</b><i>لحظات متحركة</i>
+        </button>
+        <button class="spCard spCard--dates" data-act="memories" type="button">
+          <span class="spCard__ic" data-ic="star" data-sz="24"></span>
+          <b>الذكريات</b><i>تواريخنا</i>
+        </button>
+        <button class="spCard spCard--events" data-act="events" type="button">
+          <span class="spCard__ic" data-ic="clock" data-sz="24"></span>
+          <b>المناسبات</b><i>اللي جاي</i>
+        </button>
+      </div>
+    </div>
+
+    <div class="spCat">
+      <div class="spCat__h"><span class="spCat__dot spCat__dot--c"></span><h3>عالمنا</h3><i>حاجات بتنمو</i></div>
+      <button class="spHero" data-act="garden" type="button">
+        <span class="spHero__art"><span data-ic="tree" data-sz="40"></span></span>
+        <span class="spHero__tx"><b>حديقة الحب</b><i>كل ذكرى بتزرع وردة</i></span>
+        <span class="spHero__go" data-ic="chev" data-sz="18"></span>
+      </button>
+      <div class="spRows">
+        <button class="spRow" data-act="pet" type="button"><span class="spRow__ic" data-ic="candy" data-sz="18"></span><b>الحيوان الأليف</b><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spRow" data-act="status" type="button"><span class="spRow__ic" data-ic="sun" data-sz="18"></span><b>الحالات اليومية</b><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spRow" data-act="counters" type="button"><span class="spRow__ic" data-ic="chart" data-sz="18"></span><b>العدادات الخاصة</b><span data-ic="chev" data-sz="16"></span></button>
+      </div>
+    </div>
+
+    <div class="spCat">
+      <div class="spCat__h"><span class="spCat__dot spCat__dot--d"></span><h3>التخصيص</h3><i>على ذوقنا</i></div>
+      <div class="spList">
+        <button class="spLine" data-act="themes" type="button"><span class="spLine__sw spLine__sw--1"></span><b>السمات</b><i>لون المساحة</i><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spLine" data-act="walls" type="button"><span class="spLine__sw spLine__sw--2"></span><b>الخلفيات</b><i>وش الصفحة</i><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spLine" data-act="frames" type="button"><span class="spLine__sw spLine__sw--3"></span><b>الفريمات</b><i>إطار الصور</i><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spLine" data-act="settings" type="button"><span class="spLine__sw spLine__sw--4"></span><b>الإعدادات</b><i>كل حاجة تانية</i><span data-ic="chev" data-sz="16"></span></button>
+      </div>
+    </div>
+  </section>
+
   <!-- DATES -->
   <section class="scr" id="scr-dates" hidden>
     <div class="secHead">
@@ -255,21 +332,9 @@
       <svg viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
       <span>الرئيسية</span>
     </button>
-    <button data-go="garden" type="button">
-      <svg viewBox="0 0 24 24"><path d="M12 21c0-6 0-9 0-11"/><path d="M12 13c-3.2 0-5-2-5-5 3.2 0 5 2 5 5Z"/><path d="M12 11c0-2.6 1.8-4.5 4.5-4.5 0 2.6-1.8 4.5-4.5 4.5Z"/><path d="M8 21h8"/></svg>
-      <span>الحديقة</span>
-    </button>
-    <button data-go="dates" type="button">
-      <svg viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/><path d="M12 11.5c-1.6-1.6-4-.4-4 1.6 0 1.7 2.2 3.3 4 4.4 1.8-1.1 4-2.7 4-4.4 0-2-2.4-3.2-4-1.6Z"/></svg>
-      <span>الذكريات</span>
-    </button>
-    <button data-go="gallery" type="button">
-      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17"/></svg>
-      <span>الصور</span>
-    </button>
-    <button data-go="voice" type="button">
-      <svg viewBox="0 0 24 24"><path d="M4 12v0M8 8v8M12 5v14M16 8.5v7M20 11v2"/></svg>
-      <span>رسائل</span>
+    <button data-go="space" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>
+      <span>مساحتنا</span>
     </button>
     <button data-go="settings" type="button">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.5l2 1.2M17.5 15.3l2 1.2M4.5 16.5l2-1.2M17.5 8.7l2-1.2"/></svg>
@@ -329,6 +394,6 @@ setTimeout(function () {
 </script>
 <script defer src="sbc.js?v=1"></script>
 <script defer src="data.js?v=13"></script>
-<script src="app.js?v=34" defer></script>
+<script src="app.js?v=35" defer></script>
 </body>
 </html>

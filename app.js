@@ -2426,8 +2426,8 @@
         var speed = mode() === 'calm' ? 0.00011 : 0.00032;
         var rot = st.t * speed;
         particles(cx, cy, rot, rx, ry, dark);
-        var n = st.slots.length || st.count;
-        var cw = Math.max(26, st.w * 0.095), ch = cw * 1.24;
+        var n = st.slots.length;
+        var cw = Math.max(26, st.w * 0.095);
         var order = [];
         for (var i = 0; i < n; i++) {
           var a = rot + i * (Math.PI * 2 / n);
@@ -2439,7 +2439,10 @@
           var x = cx + Math.cos(it.a) * rx;
           var y = cy + it.z * ry - 4;
           var alpha = 0.42 + 0.58 * ((it.z + 1) / 2);
-          card(st.slots[it.i], x, y, cw, ch, alpha);
+          var im = st.slots[it.i];
+          var ratio = (im && im.naturalWidth) ? (im.naturalHeight / im.naturalWidth) : 1.2;
+          ratio = Math.max(0.62, Math.min(1.6, ratio));
+          card(im, x, y, cw, cw * ratio, alpha);
         }
         core(cx, cy, st.t, dark);
       }
@@ -2518,6 +2521,8 @@
     var a = document.getElementById('ringAdd'), d = document.getElementById('ringDel');
     if (a && !a.dataset.b) { a.dataset.b = '1'; a.addEventListener('click', function () { haptic(6); ringSheet('add'); }); }
     if (d && !d.dataset.b) { d.dataset.b = '1'; d.addEventListener('click', function () { haptic(6); ringSheet('del'); }); }
+    var big = document.getElementById('ringAddBig');
+    if (big && !big.dataset.b) { big.dataset.b = '1'; big.addEventListener('click', function () { haptic(6); ringSheet('add'); }); }
   }
 
   async function startStars() {
@@ -2530,8 +2535,10 @@
     var photos = (S.posts || []).filter(function (p) { return p.kind === 'photo' && ids.indexOf(p.id) > -1; });
     var em = document.getElementById('starsEmpty');
     if (em) em.hidden = photos.length > 0;
+    var delBtn = document.getElementById('ringDel');
+    if (delBtn) delBtn.hidden = photos.length === 0;
     var meta = document.getElementById('starsMeta');
-    if (meta) meta.innerHTML = photos.length ? '<i>' + ringCountWords(photos.length) + '</i>' : '<i>الفلك فاضي</i>';
+    if (meta) meta.innerHTML = photos.length ? '<i>' + ringCountWords(photos.length) + '</i>' : '';
     var out = [];
     for (var i = 0; i < photos.length && i < 12; i++) {
       var u = await sign(photos[i].media_path);

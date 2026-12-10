@@ -398,7 +398,7 @@
     var bc = $('#btnCrop'); if (bc) bc.addEventListener('click', function (e) { e.stopPropagation(); openCrop(); });
     $('#coverEmpty').addEventListener('click', function () { pickCover(); });
     $('#btnCoverDel').addEventListener('click', function (e) { e.stopPropagation(); confirmCoverRemove(); });
-    $('#btnAddDate').addEventListener('click', function () { dateSheet(); });
+    var bad = $('#btnAddDate'); if (bad) bad.addEventListener('click', function () { dateSheet(); });
     var csetup = $('#counterSetup');
     if (csetup) csetup.addEventListener('click', function () { dateSheet(); });
     var addDateHome = $('#btnAddDateHome');
@@ -626,7 +626,7 @@
       c.appendChild(el('b', null, v.num));
       c.appendChild(el('span', null, d.title));
       c.appendChild(el('i', null, v.sub));
-      c.addEventListener('click', function () { dateSheet(d); });
+      c.addEventListener('click', function () { dateView(d); });
       row.appendChild(c);
     });
   }
@@ -852,7 +852,7 @@
     if (!S.dates.length) {
       var e = el('div', 'empty');
       e.appendChild(el('b', null, 'لسه مفيش تواريخ'));
-      e.appendChild(el('span', null, 'ضيف أول تاريخ يهمكم، وهيفضل يعدّ لوحده.'));
+      e.appendChild(el('span', null, 'التواريخ بتتضاف من الإعدادات، وهتفضل تعدّ لوحدها هنا.'));
       list.appendChild(e); return;
     }
     S.dates.forEach(function (d) {
@@ -863,23 +863,13 @@
       var l = el('div', 'row__l');
       l.appendChild(el('b', null, d.title));
       l.appendChild(el('span', null, fmt(new Date(d.at_date + 'T00:00:00')) + (d.note ? ' · ' + d.note : '')));
-      var r = el('div', 'row__r');
-      var eb = el('button', 'mini', 'تعديل'); eb.type = 'button';
-      eb.addEventListener('click', function () { haptic(6); dateSheet(d); });
-      var db2 = el('button', 'mini mini--danger', 'امسح'); db2.type = 'button';
-      db2.addEventListener('click', function () { armDelete(db2, function () { delDate(d); }); });
-      r.appendChild(eb); r.appendChild(db2);
-      row.appendChild(bd); row.appendChild(l); row.appendChild(r);
+      row.appendChild(bd); row.appendChild(l);
+      row.addEventListener('click', function () { dateView(d); });
       list.appendChild(row);
     });
-    var addRow = el('button', 'addRow');
-    addRow.type = 'button';
-    addRow.innerHTML = ic('plus', 15) + '<span>ضيف تاريخ جديد</span>';
-    addRow.addEventListener('click', function () { haptic(6); dateSheet(); });
-    list.appendChild(addRow);
     var tail = el('div', 'scrTail');
     tail.innerHTML = '<i>' + ic('heart', 18) + '</i><b>كل تاريخ هنا بيكبر لوحده</b>' +
-      '<span>العدّاد بيمشي كل ثانية، ومحتاج منك بس إنك تحفظه.</span>';
+      '<span>العدّاد بيمشي كل ثانية لوحده. التعديل من الإعدادات.</span>';
     list.appendChild(tail);
   }
 
@@ -1035,17 +1025,6 @@
       /* video card: header strip + player (no overlays on the controls) */
       var head = el('div', 'gvid__head');
       head.innerHTML = '<span class="gvid__cap">' + esc(p.caption || 'فيديو') + '</span>';
-      var acts = el('div', 'gvid__acts');
-      var edit = el('button', 'gvid__b'); edit.type = 'button';
-      edit.innerHTML = ic('spark', 11) + '<span>' + (p.caption ? 'عدّل' : 'كلام') + '</span>';
-      edit.addEventListener('click', function (e) { e.stopPropagation(); captionSheet(p); });
-      acts.appendChild(edit);
-      var dl = el('button', 'gvid__b gvid__b--del'); dl.type = 'button';
-      dl.setAttribute('aria-label', 'امسح');
-      dl.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z" fill="currentColor"/></svg>';
-      dl.addEventListener('click', function (e) { e.stopPropagation(); armTile(box, dl, function () { delPost(p); }); });
-      acts.appendChild(dl);
-      head.appendChild(acts);
       box.appendChild(head);
 
       var v = el('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata';
@@ -1064,14 +1043,6 @@
     box.appendChild(img);
     if (p.caption) box.appendChild(el('div', 'gitem__cap', p.caption));
 
-    var del = el('button', 'gitem__del'); del.type = 'button'; del.setAttribute('aria-label', 'امسح');
-    del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z"/></svg>';
-    del.addEventListener('click', function (e) { e.stopPropagation(); armTile(box, del, function () { delPost(p); }); });
-    box.appendChild(del);
-    var cap = el('button', 'gcap'); cap.type = 'button';
-    cap.innerHTML = ic('spark', 11) + '<span>' + (p.caption ? 'عدّل' : 'كلام') + '</span>';
-    cap.addEventListener('click', function (e) { e.stopPropagation(); captionSheet(p); });
-    box.appendChild(cap);
     return box;
   }
 
@@ -1335,6 +1306,55 @@
     return out;
   }
 
+  function dateView(d) {
+    var v = dateValue(d);
+    var box = openSheet(
+      '<h3 class="sh">' + esc(d.title) + '</h3>' +
+      '<p class="shSub">' + esc(fmt(new Date(d.at_date + 'T00:00:00'))) + (d.note ? ' · ' + esc(d.note) : '') + '</p>' +
+      '<div class="dvBig"><b>' + esc(v.num) + '</b><span>' + (d.mode === 'until' ? 'يوم فاضل' : 'يوم عدّوا') + '</span></div>' +
+      '<p class="shSub">التعديل بيتم من الإعدادات.</p>' +
+      '<button class="btn btn--ghost" id="dvClose" type="button">تمام</button>'
+    );
+    box.querySelector('#dvClose').addEventListener('click', closeSheet);
+  }
+
+  function manageDates() {
+    var box = openSheet('<h3 class="sh">الذكريات</h3><p class="shSub">كل تعديل التواريخ من هنا.</p><div class="sheetOpts" id="mdOpts"></div>');
+    var g = box.querySelector('#mdOpts');
+    var add = el('button', 'sheetOpt'); add.type = 'button';
+    add.innerHTML = '<b>ضيف تاريخ جديد</b><i>الاسم والتاريخ</i>';
+    add.addEventListener('click', function () { closeSheet(); dateSheet(); });
+    g.appendChild(add);
+    (S.dates || []).forEach(function (d) {
+      var v = dateValue(d);
+      var b = el('button', 'sheetOpt'); b.type = 'button';
+      b.innerHTML = '<b>' + esc(d.title) + '</b><i>' + esc(v.num) + ' · ' + esc(fmt(new Date(d.at_date + 'T00:00:00'))) + '</i>';
+      b.addEventListener('click', function () { closeSheet(); dateSheet(d); });
+      g.appendChild(b);
+    });
+  }
+
+  function manageMedia() {
+    var media = (S.posts || []).filter(function (p) { return p.kind === 'photo' || p.kind === 'video'; });
+    var box = openSheet('<h3 class="sh">الصور والفيديوهات</h3><p class="shSub">الكلام على الصور والمسح من هنا.</p><div class="sheetOpts" id="mmOpts"></div>');
+    var g = box.querySelector('#mmOpts');
+    if (!media.length) {
+      var e2 = el('div', 'shSub', 'لسه مفيش صور ولا فيديوهات.');
+      g.appendChild(e2); return;
+    }
+    media.forEach(function (p) {
+      var row = el('div', 'sheetOpt');
+      var l = el('div', 'moL');
+      l.innerHTML = '<b>' + (p.kind === 'video' ? 'فيديو' : 'صورة') + '</b><i>' + esc(p.caption || 'من غير كلام') + '</i>';
+      var cap = el('button', 'mini', p.caption ? 'عدّل' : 'كلام'); cap.type = 'button';
+      cap.addEventListener('click', function () { closeSheet(); captionSheet(p); });
+      var del = el('button', 'mini mini--danger', 'امسح'); del.type = 'button';
+      del.addEventListener('click', function () { armDelete(del, function () { closeSheet(); delPost(p); }); });
+      row.appendChild(l); row.appendChild(cap); row.appendChild(del);
+      g.appendChild(row);
+    });
+  }
+
   /* ================= settings ================= */
   function setGroupWrap(icon, title) {
     var g = el('div', 'setGroup');
@@ -1446,6 +1466,11 @@
       if (S.tab === 'garden') renderGarden();
     }));
     list.appendChild(g2.g);
+
+    var g4 = setGroupWrap('spark', 'المحتوى');
+    g4.card.appendChild(setRow('الذكريات', 'ضيف أو عدّل أو امسح أي تاريخ', [{ t: 'افتح', fn: manageDates }]));
+    g4.card.appendChild(setRow('الصور والفيديوهات', 'كلام على الصور ومسح', [{ t: 'افتح', fn: manageMedia }]));
+    list.appendChild(g4.g);
 
     var g3 = setGroupWrap('lock', 'الخصوصية والأمان');
     g3.card.appendChild(setRow('كلمة السر', '٦ أرقام، تتغير وقت ما تحب', [{ t: 'غيّر', fn: pinSheet }]));

@@ -1591,3 +1591,10 @@ body[data-frame="f3"] .gitem,body[data-frame="f3"] .photoCard__frame{border:1px 
 .cam__lib{justify-self:start}
 .cam__shutter{justify-self:center}
 .cam__spacer{display:none}
+.dvBig{display:grid;justify-items:center;gap:2px;margin:14px 0 10px;padding:16px;border-radius:22px;
+  background:linear-gradient(150deg,rgba(168,85,247,.26),rgba(91,33,182,.3));border:1px solid rgba(216,180,254,.3)}
+.dvBig b{font-size:34px;font-weight:900;line-height:1;color:#fff}
+.dvBig span{font-size:11px;font-weight:800;color:rgba(255,255,255,.8)}
+.moL{flex:1;display:grid;gap:2px;text-align:start;min-width:0}
+.moL i{font-size:10.5px;font-style:normal;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheetOpt .mini{flex:0 0 auto}

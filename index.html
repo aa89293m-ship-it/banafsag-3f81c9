@@ -221,6 +221,7 @@
       <div class="spRows">
         <button class="spRow" data-act="pet" type="button"><span class="spRow__ic" data-ic="candy" data-sz="18"></span><b>الحيوان الأليف</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="orbit" type="button"><span class="spRow__ic" data-ic="star" data-sz="18"></span><b>المدار</b><span data-ic="chev" data-sz="16"></span></button>
+        <button class="spRow" data-act="stars" type="button"><span class="spRow__ic" data-ic="star" data-sz="18"></span><b>الصور المهمة</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="status" type="button"><span class="spRow__ic" data-ic="sun" data-sz="18"></span><b>الحالات اليومية</b><span data-ic="chev" data-sz="16"></span></button>
         <button class="spRow" data-act="counters" type="button"><span class="spRow__ic" data-ic="chart" data-sz="18"></span><b>العدادات الخاصة</b><span data-ic="chev" data-sz="16"></span></button>
       </div>
@@ -314,6 +315,20 @@
     <p class="ghint">قلب سمسمتي بيلف حواليه كل حاجة بينّا. دوس عليه تشوف الطاقة بتتجمع.</p>
   </section>
 
+  <!-- IMPORTANT PHOTOS -->
+  <section class="scr" id="scr-stars" hidden>
+    <div class="secHead"><h2>الصور المهمة</h2></div>
+    <div class="starsWrap">
+      <canvas id="starsCanvas"></canvas>
+      <div class="starsEmpty" id="starsEmpty" hidden>
+        <b>لسه مفيش صور مهمة</b>
+        <p>افتح الإعدادات ← المحتوى ← الصور والفيديوهات، ودوس النجمة على الصور اللي تستاهل.</p>
+      </div>
+    </div>
+    <div class="starsMeta" id="starsMeta"></div>
+    <p class="ghint">صورنا اللي ليها معنى خاص، بتلف حوالين قلبنا.</p>
+  </section>
+
   <!-- SETTINGS -->
   <section class="scr" id="scr-settings" hidden>
     <div class="secHead"><h2>الإعدادات</h2></div>
@@ -404,6 +419,6 @@ setTimeout(function () {
 </script>
 <script defer src="sbc.js?v=1"></script>
 <script defer src="data.js?v=13"></script>
-<script src="app.js?v=45" defer></script>
+<script src="app.js?v=46" defer></script>
 </body>
 </html>

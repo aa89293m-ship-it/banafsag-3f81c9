@@ -2479,6 +2479,13 @@
   function setRing(a) { try { localStorage.setItem(RING_KEY, JSON.stringify(a)); } catch (e) {} }
   function inRing(id) { return ringIds().indexOf(id) > -1; }
 
+  function ringCountWords(n) {
+    var w = ['', 'صورة واحدة في الفلك', 'صورتين في الفلك', 'ثلاث صور في الفلك', 'أربع صور في الفلك',
+      'خمس صور في الفلك', 'ست صور في الفلك', 'سبع صور في الفلك', 'تماني صور في الفلك',
+      'تسع صور في الفلك', 'عشر صور في الفلك'];
+    return n >= 1 && n <= 10 ? w[n] : ar(n) + ' صورة في الفلك';
+  }
+
   function ringSheet(mode) {
     var all = (S.posts || []).filter(function (p) { return p.kind === 'photo'; });
     var list = mode === 'del' ? all.filter(function (p) { return inRing(p.id); }) : all;
@@ -2524,7 +2531,7 @@
     var em = document.getElementById('starsEmpty');
     if (em) em.hidden = photos.length > 0;
     var meta = document.getElementById('starsMeta');
-    if (meta) meta.innerHTML = photos.length ? '<i>' + ar(photos.length) + ' صور في الفلك</i>' : '<i>الفلك فاضي</i>';
+    if (meta) meta.innerHTML = photos.length ? '<i>' + ringCountWords(photos.length) + '</i>' : '<i>الفلك فاضي</i>';
     var out = [];
     for (var i = 0; i < photos.length && i < 12; i++) {
       var u = await sign(photos[i].media_path);

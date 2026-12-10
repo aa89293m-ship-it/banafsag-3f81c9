@@ -26,11 +26,17 @@
   boot();
 
   async function boot() {
+    try {
+      var mm0 = localStorage.getItem('semsemty.mood') || 'dusk';
+      document.documentElement.setAttribute('data-mood', mm0);
+      document.body.setAttribute('data-mood', mm0);
+    } catch (e) {}
     paintParticles();
     applyAccent(localStorage.getItem('semsemty.accent') || 'a');
     setTimeout(function () {
       try { paintTheme(savedTheme()); } catch (e) {}
       try { paintMotion(); } catch (e) {}
+      try { paintMood(moodNow()); } catch (e) {}
       try {
         var fxSaved = localStorage.getItem('semsemty.fx');
         if (fxSaved != null) document.body.setAttribute('data-fx', fxSaved);
@@ -1711,7 +1717,56 @@
     list.appendChild(card);
   }
 
+
+  /* ---------- day / dusk / night ---------- */
+  var MOOD_LIST = ['day', 'dusk', 'night'];
+  function moodNow() {
+    var m = localStorage.getItem('semsemty.mood');
+    return MOOD_LIST.indexOf(m) > -1 ? m : 'dusk';
+  }
+  function paintMood(m) {
+    document.documentElement.setAttribute('data-mood', m);
+    document.body.setAttribute('data-mood', m);
+  }
+  function setMood(m, quiet) {
+    if (MOOD_LIST.indexOf(m) < 0) return;
+    paintMood(m);
+    localStorage.setItem('semsemty.mood', m);
+    if (!quiet) { try { playSnd('ui'); } catch (e) {} haptic(6); }
+  }
+  function moodSwitch() {
+    var cur = moodNow();
+    var wrap = el('div', 'mood');
+    var t = el('div', 'mood__t');
+    wrap.setAttribute('data-m', cur);
+    var k = el('i', 'mood__k');
+    t.appendChild(k);
+    [['day', '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/>'],
+     ['dusk', '<path d="M3 16.5h18"/><path d="M6.5 16.5a5.5 5.5 0 0 1 11 0"/><path d="M12 4.5v2M4.6 8.1l1.4 1.4M19.4 8.1L18 9.5"/>'],
+     ['night', '<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/><path d="M17.6 4.6l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z"/>']]
+      .forEach(function (o) {
+        var b = el('button', 'mood__b' + (cur === o[0] ? ' on' : ''));
+        b.type = 'button';
+        b.setAttribute('aria-label', o[0]);
+        b.innerHTML = '<svg viewBox="0 0 24 24">' + o[1] + '</svg>';
+        b.addEventListener('click', function () {
+          if (moodNow() === o[0]) return;
+          setMood(o[0]);
+          [].slice.call(t.querySelectorAll('.mood__b')).forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          wrap.setAttribute('data-m', o[0]);
+        });
+        t.appendChild(b);
+      });
+    wrap.appendChild(t);
+    return wrap;
+  }
+
   function studioThemes(list) {
+    var mh = el('div', 'stH');
+    mh.innerHTML = '<b>وقت اليوم</b><span>نهار، غروب، ليل</span>';
+    list.appendChild(mh);
+    list.appendChild(moodSwitch());
     var h = el('div', 'stH');
     h.innerHTML = '<b>ستوديو السمات</b><span>جرّب الأول، وبعدين طبّق</span>';
     list.appendChild(h);

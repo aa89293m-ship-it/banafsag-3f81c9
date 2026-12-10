@@ -1777,3 +1777,102 @@ body[data-fps="60"] .aurora{filter:blur(52px)}
 .stNote{display:block;width:calc(100% - 36px);max-width:calc(100% - 36px);margin:0 18px;padding:0 0 10px;
   white-space:normal;overflow-wrap:break-word;text-align:start;font-size:11px;line-height:1.8}
 #settingsList .stH{width:auto}
+
+/* ================= mood: day / dusk / night ================= */
+html,body{transition:background-color .55s ease,color .35s ease}
+html[data-mood="day"]{background:#f7f1ff}
+html[data-mood="night"]{background:#010004}
+.mood{display:flex;align-items:center;justify-content:center;padding:14px 18px 4px}
+.mood__t{position:relative;display:flex;align-items:center;gap:0;padding:5px;border-radius:99px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.mood__b{position:relative;z-index:2;width:62px;height:44px;border-radius:99px;display:grid;place-items:center;color:var(--dim)}
+.mood__b svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:.3s}
+.mood__b.on{color:#fff}
+.mood__k{position:absolute;z-index:1;top:5px;inset-inline-start:5px;width:62px;height:44px;border-radius:99px;
+  background:linear-gradient(160deg,rgb(var(--accent-rgb),.95),rgb(var(--violet-rgb),1));
+  box-shadow:0 10px 26px -12px rgb(var(--accent-rgb),1),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .46s cubic-bezier(.22,1,.36,1),background .5s ease}
+.mood__k::after{content:'';position:absolute;inset:0;border-radius:99px;opacity:.0;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.9),transparent 62%)}
+.mood[data-m="dusk"] .mood__k{transform:translateX(-62px)}
+.mood[data-m="night"] .mood__k{transform:translateX(-124px)}
+.mood[data-m="day"] .mood__b:nth-of-type(1),.mood[data-m="dusk"] .mood__b:nth-of-type(2),.mood[data-m="night"] .mood__b:nth-of-type(3){color:#fff}
+
+/* day */
+body[data-mood="day"]{
+  --bg0:#f6f0ff; --bg1:#fbf8ff; --bg2:#efe4fd;
+  --txt:#251537; --mut:#5a4a70; --dim:#7b6b8f;
+  --line:rgba(70,35,110,.14); --line2:rgba(70,35,110,.22);
+  --glass:rgba(255,255,255,.7); --glass2:rgba(255,255,255,.88);
+  --sh:0 20px 50px -34px rgba(60,20,90,.35);
+  background:radial-gradient(120% 60% at 50% -10%,#e6d5ff 0%,rgba(255,255,255,0) 60%),linear-gradient(180deg,#fcf9ff,#f2e9fc 55%);
+  color:var(--txt)}
+body[data-mood="day"] .aurora{opacity:calc(.55 * var(--fx-scale,1))}
+body[data-mood="day"] .setCard,body[data-mood="day"] .thCard{background:linear-gradient(165deg,#fff,#f8f3ff);border-color:rgba(70,35,110,.13)}
+body[data-mood="day"] .setRow{border-bottom-color:rgba(70,35,110,.08)}
+body[data-mood="day"] .setGroup__h b,body[data-mood="day"] .setRow__l span{color:#6a5a80}
+body[data-mood="day"] .setRow__l b{color:#251537}
+body[data-mood="day"] .mini{background:rgba(90,40,140,.07);border-color:rgba(70,35,110,.16);color:#5a3f7d}
+body[data-mood="day"] .mini--danger{color:#b91c4a;background:rgba(225,29,72,.1);border-color:rgba(225,29,72,.25)}
+body[data-mood="day"] .dock{background:rgba(255,255,255,.92);border-color:rgba(70,35,110,.12);box-shadow:0 18px 40px -28px rgba(60,20,90,.4)}
+body[data-mood="day"] .dock button{color:#6a5a80}
+body[data-mood="day"] .dock button.on{color:#fff;background:linear-gradient(160deg,rgb(var(--accent-rgb),.85),rgb(var(--violet-rgb),.95))}
+body[data-mood="day"] .sheet{background:rgba(40,20,70,.35)}
+body[data-mood="day"] .sheet__box{background:linear-gradient(180deg,#fff,#f7f0ff);border-color:rgba(70,35,110,.16);
+  box-shadow:0 -30px 80px -40px rgba(60,20,90,.5),inset 0 1px 0 #fff;color:#251537}
+body[data-mood="day"] .sheet__box::before{background:rgba(70,35,110,.18)}
+body[data-mood="day"] .sheetOpt{background:rgba(90,40,140,.05);border-color:rgba(70,35,110,.12);color:#251537}
+body[data-mood="day"] .sheetOpt i{color:#7b6b8f}
+body[data-mood="day"] .toast{background:linear-gradient(180deg,#fff,#f4ecff);border-color:rgba(70,35,110,.16);color:#251537;
+  box-shadow:0 24px 60px -34px rgba(60,20,90,.5)}
+body[data-mood="day"] .msgBub{background:#fff;border-color:rgba(70,35,110,.1);color:#251537}
+body[data-mood="day"] .msgRow--me .msgBub{background:linear-gradient(160deg,rgb(var(--accent-rgb),.92),rgb(var(--violet-rgb),1));color:#fff}
+body[data-mood="day"] .msgDay{color:#7b6b8f}
+body[data-mood="day"] #msgInput,body[data-mood="day"] .fld input,body[data-mood="day"] .fld textarea{
+  background:#fff;border-color:rgba(70,35,110,.16);color:#251537}
+body[data-mood="day"] .btn--ghost{color:#5a4a70}
+body[data-mood="day"] .stTabs button{background:rgba(90,40,140,.06);border-color:rgba(70,35,110,.12);color:#5a4a70}
+body[data-mood="day"] .stTabs button.on{color:#fff}
+body[data-mood="day"] .stH b{color:#251537}
+body[data-mood="day"] .stH span,body[data-mood="day"] .stNote{color:#7b6b8f}
+body[data-mood="day"] .thCard__m b{color:#251537}
+body[data-mood="day"] .thCard__m span{color:#7b6b8f}
+body[data-mood="day"] .thCard{background:#fff}
+body[data-mood="day"] .seg{background:rgba(90,40,140,.07);border-color:rgba(70,35,110,.12)}
+body[data-mood="day"] .seg button{color:#5a4a70}
+body[data-mood="day"] .stChip button{background:rgba(90,40,140,.06);border-color:rgba(70,35,110,.12);color:#5a4a70}
+body[data-mood="day"] .edRow{border-bottom-color:rgba(70,35,110,.08)}
+body[data-mood="day"] .edRow__l b{color:#251537}
+body[data-mood="day"] .edRow__l span{color:#7b6b8f}
+body[data-mood="day"] .switch{background:rgba(90,40,140,.18)}
+body[data-mood="day"] .mood__t{background:rgba(90,40,140,.07);border-color:rgba(70,35,110,.14)}
+body[data-mood="day"] .mood__b{color:#7b6b8f}
+body[data-mood="day"] .mood__b.on{color:#fff}
+body[data-mood="day"] .stPrev{background:rgba(255,255,255,.97);border-color:rgb(var(--accent-rgb),.5)}
+body[data-mood="day"] .stPrev__t b{color:#251537}
+body[data-mood="day"] .stPrev .no{color:#5a4a70;background:rgba(90,40,140,.07);border-color:rgba(70,35,110,.14)}
+body[data-mood="day"] .lk{background:radial-gradient(120% 70% at 50% -12%,#efe1ff 0%,rgba(255,255,255,0) 62%),linear-gradient(180deg,#fbf7ff,#f2e9fc 60%)}
+body[data-mood="day"] .lk__card{background:linear-gradient(170deg,rgba(255,255,255,.96),rgba(250,245,255,.9));border-color:rgba(70,35,110,.14);
+  box-shadow:0 30px 70px -44px rgba(60,20,90,.5),inset 0 1px 0 #fff}
+body[data-mood="day"] .lk__eyebrow{color:#8a6fb0}
+body[data-mood="day"] .lk__sub,body[data-mood="day"] .lk__note,body[data-mood="day"] #lockHint{color:#6a5a80}
+body[data-mood="day"] .lk__pad button{background:rgba(255,255,255,.92);border-color:rgba(70,35,110,.12)}
+body[data-mood="day"] .lk__pad button>span{color:#251537}
+body[data-mood="day"] .lk__pad button>small{color:#8a7ba0}
+body[data-mood="day"] .lk__foot .ghost{color:#6a5a80}
+
+/* night */
+body[data-mood="night"]{--bg0:#010005;--bg1:#040208;--bg2:#080413}
+body[data-mood="night"] .aurora{opacity:calc(.34 * var(--fx-scale,1))}
+body[data-mood="night"] .setCard,body[data-mood="night"] .thCard{background:linear-gradient(165deg,rgba(255,255,255,.04),rgba(255,255,255,.008))}
+body[data-mood="night"] .dock{background:rgba(5,2,10,.94)}
+body[data-mood="night"] .lk{background:radial-gradient(120% 70% at 50% -12%,#160a26 0%,rgba(4,2,8,0) 62%),linear-gradient(180deg,#050208,#010004 60%)}
+body[data-mood="night"] .lk__card{background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+body[data-mood="day"] .stTabs button.on{color:#fff;background:linear-gradient(135deg,rgb(var(--accent-rgb),1),rgb(var(--violet-rgb),1));
+  border-color:rgb(var(--lav-rgb),.6);box-shadow:0 12px 28px -16px rgb(var(--accent-rgb),.9)}
+body[data-mood="day"] .seg button.on{color:#fff;background:linear-gradient(135deg,rgb(var(--accent-rgb),1),rgb(var(--violet-rgb),1))}
+body[data-mood="day"] .stChip button.on{color:#fff;border-color:rgb(var(--accent-rgb),.8);background:rgb(var(--accent-rgb),.9)}
+body[data-mood="day"] .switch.on{background:linear-gradient(135deg,rgb(var(--accent-rgb),1),rgb(var(--violet-rgb),1))}
+body[data-mood="day"] .mini:not(.mini--danger){color:#4b3568}
+body[data-mood="day"] #dots i{background:rgba(70,35,110,.22)}
+body[data-mood="day"] #dots i.on{background:rgb(var(--accent-rgb),1)}
+body[data-mood="day"] .lk__note,body[data-mood="day"] .lk__foot{color:#7b6b8f}

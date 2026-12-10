@@ -261,10 +261,18 @@
 
   async function hydrateSpace(space) {
     if (!space || !space.space_id) return space;
-    var r = await db.from('spaces').select('cover_path,created_at').eq('id', space.space_id).maybeSingle();
+    var r = await db.from('spaces').select('cover_path,created_at,theme').eq('id', space.space_id).maybeSingle();
+    if (r.error) {
+      // Keep cover hydration working when a rollout has not added the shared theme column yet.
+      r = await db.from('spaces').select('cover_path,created_at').eq('id', space.space_id).maybeSingle();
+    }
     if (!r.error && r.data) {
       space.cover_path = r.data.cover_path;
       space.created_at = r.data.created_at;
+      if (Object.prototype.hasOwnProperty.call(r.data, 'theme')) {
+        space.theme = validTheme(r.data.theme) ? r.data.theme : null;
+        if (space.theme) applySharedTheme(space.theme);
+      }
     }
     var cover = space.cover_path;
     if (cover == null || cover === '' || String(cover).trim().toLowerCase() === 'null') space.cover_path = null;
@@ -506,7 +514,7 @@
     if (polling || !S.space) return;
     polling = true;
     try {
-      await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
+      await Promise.all([hydrateSpace(S.space), loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
       (S.activity || []).forEach(function (a) {
         if (seenAct[a.id]) return;
         seenAct[a.id] = 1;
@@ -746,6 +754,14 @@
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'player_state', filter: 'space_id=eq.' + sid }, function () {
         schedule('player', function () { loadPlayer().then(applyRemotePlayer); });
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'spaces', filter: 'id=eq.' + sid }, function () {
+        schedule('space', function () {
+          hydrateSpace(S.space).then(function () {
+            if (S.tab === 'home') renderHome();
+            if (S.tab === 'settings') renderSettings();
+          });
+        });
       })
       .subscribe();
   }
@@ -2225,15 +2241,57 @@
     var add = (t.fx || '').split(' ').filter(Boolean);
     document.body.setAttribute('data-fx', base.concat(add).join(' '));
   }
+  function validTheme(t) {
+    var hex = /^#[0-9a-f]{6}$/i;
+    return !!(t && typeof t === 'object' && typeof t.id === 'string' && /^(midnight|lavender|violet|galaxy|romance|luxury|my-\d+)$/.test(t.id) &&
+      typeof t.name === 'string' && t.name.length <= 40 && typeof t.accent === 'string' && hex.test(t.accent) &&
+      typeof t.violet === 'string' && hex.test(t.violet) && typeof t.lav === 'string' && hex.test(t.lav) &&
+      typeof t.rose === 'string' && hex.test(t.rose) && typeof t.bg0 === 'string' && hex.test(t.bg0) &&
+      typeof t.bg1 === 'string' && hex.test(t.bg1) && typeof t.bg2 === 'string' && hex.test(t.bg2) &&
+      (!t.card || ['glass','solid','outline'].indexOf(t.card) >= 0) &&
+      (!t.btn || ['soft','round','sharp'].indexOf(t.btn) >= 0) &&
+      (!t.fx || ['','stars','grain','stars grain','grain stars'].indexOf(t.fx) >= 0));
+  }
+  function cacheTheme(t) {
+    try {
+      localStorage.setItem('semsemty.theme', t.id);
+      localStorage.setItem('semsemty.theme.definition', JSON.stringify(t));
+    } catch (e) {}
+  }
+  function applySharedTheme(t) {
+    if (!validTheme(t)) return;
+    var same = false;
+    try {
+      var current = JSON.parse(localStorage.getItem('semsemty.theme.definition') || 'null');
+      same = !!(current && current.id === t.id && JSON.stringify(current) === JSON.stringify(t) &&
+        localStorage.getItem('semsemty.theme') === t.id);
+    } catch (e) {}
+    cacheTheme(t);
+    if (same) return;
+    S.preview = null;
+    paintTheme(t);
+    if (S.tab === 'settings') renderSettings();
+  }
   function applyTheme(t, quiet) {
     paintTheme(t);
-    localStorage.setItem('semsemty.theme', t.id);
+    cacheTheme(t);
+    if (S.space && S.space.space_id && validTheme(t)) {
+      db.rpc('set_theme', { p_theme: t }).then(function (r) {
+        if (!r.error && S.space) S.space.theme = t;
+      }).catch(function () {});
+    }
     if (!quiet) { haptic(8); toast('اتطبقت: ' + t.name); }
   }
-  function savedTheme() { return themeById(localStorage.getItem('semsemty.theme') || 'midnight'); }
+  function savedTheme() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('semsemty.theme.definition') || 'null');
+      if (validTheme(saved)) return saved;
+    } catch (e) {}
+    return themeById(localStorage.getItem('semsemty.theme') || 'midnight');
+  }
 
   function themeCard(t) {
-    var c = el('div', 'thCard' + ((localStorage.getItem('semsemty.theme') || 'midnight') === t.id ? ' on' : ''));
+    var c = el('div', 'thCard' + ((savedTheme().id || 'midnight') === t.id ? ' on' : ''));
     var pv = el('div', 'thCard__pv');
     pv.style.background = 'linear-gradient(165deg,' + t.bg2 + ',' + t.bg0 + ')';
     pv.innerHTML = '<i style="background:' + t.accent + '"></i><i style="background:' + t.rose + '"></i>' +
@@ -2540,7 +2598,10 @@
     h.innerHTML = '<b>ستوديو السمات</b><span>جرّب الأول، وبعدين طبّق</span>';
     list.appendChild(h);
     var grid = el('div', 'thGrid');
-    allThemes().forEach(function (t) { grid.appendChild(themeCard(t)); });
+    var choices = allThemes();
+    var shared = S.space && S.space.theme;
+    if (validTheme(shared) && !choices.some(function (t) { return t.id === shared.id; })) choices.push(shared);
+    choices.forEach(function (t) { grid.appendChild(themeCard(t)); });
     list.appendChild(grid);
 
     if (S.preview) {
@@ -2638,7 +2699,7 @@
     card.appendChild(saveRow);
     list.appendChild(card);
 
-    var note = el('p', 'stNote', 'السمة بتتغير على الجهاز ده. الصور والذكريات والكلام مش بتتأثر.');
+    var note = el('p', 'stNote', 'السمة بتتغير في المساحة على الجهازين. الصور والذكريات والكلام مش بتتأثر.');
     list.appendChild(note);
   }
 

@@ -2006,3 +2006,41 @@ body[data-mood="day"] .qbtn--miss .qbtn__ic{background:rgba(124,58,237,.14);colo
   letter-spacing:.3px;pointer-events:none}
 body[data-mood="day"] .orbWrap{border-color:rgba(70,35,110,.16)}
 body[data-mood="day"] .orbHint{color:rgba(60,30,90,.55)}
+
+/* ---------- love scene on the lock ---------- */
+.loveScene{position:relative;height:128px;margin-top:2px;border-radius:22px;overflow:hidden;
+  background:radial-gradient(120% 100% at 50% 120%,rgba(168,85,247,.16),rgba(10,4,20,.28) 62%),#0b0518;
+  border:1px solid var(--line)}
+.loveArt{position:absolute;inset:0;width:100%;height:100%;display:block}
+.loveTx{position:absolute;top:8px;inset-inline-start:16px;font-size:15px;font-weight:900;
+  background:linear-gradient(135deg,var(--lav),var(--accent));-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;padding:2px 4px;line-height:1.8}
+.loveReplay{position:absolute;bottom:7px;inset-inline-end:9px;font-size:10px;font-weight:800;color:var(--mut);
+  padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line2);backdrop-filter:blur(6px)}
+.loveReplay:active{transform:scale(.95)}
+.loveScene.run .cat--grey{animation:catBreathe 4.6s ease-in-out infinite;transform-origin:120px 112px}
+.loveScene.run .cat--white{animation:catBreathe2 3.8s ease-in-out infinite;transform-origin:118px 108px}
+.loveScene.run .tail{animation:tailSway 3.4s ease-in-out infinite;transform-origin:60px 100px}
+.loveScene.run .tail2{animation:tailSway2 2.8s ease-in-out infinite;transform-origin:166px 100px}
+.loveScene.run .pupil{animation:catBlink 5.2s infinite;transform-origin:center}
+.loveScene.run .loveHeart{animation:heartFloat 3.2s ease-in-out infinite;transform-origin:148px 50px}
+.loveScene.run .loveTx{animation:loveGlow 4s ease-in-out infinite}
+@keyframes catBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012,1.03)}}
+@keyframes catBreathe2{0%,100%{transform:scale(1)}50%{transform:scale(1.018,1.04)}}
+@keyframes tailSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+@keyframes tailSway2{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-5deg)}}
+@keyframes catBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes heartFloat{0%,100%{transform:translateY(0) scale(1);opacity:.95}50%{transform:translateY(-6px) scale(1.06);opacity:1}}
+@keyframes loveGlow{0%,100%{opacity:.85}50%{opacity:1}}
+body[data-motion="calm"] .loveScene.run .cat--grey,body[data-motion="calm"] .loveScene.run .cat--white,
+body[data-motion="calm"] .loveScene.run .tail,body[data-motion="calm"] .loveScene.run .tail2,
+body[data-motion="calm"] .loveScene.run .loveHeart{animation-duration:9s !important;animation-iteration-count:infinite !important}
+body[data-motion="off"] .loveScene.run *{animation:none !important}
+body[data-mood="day"] .loveScene{background:radial-gradient(120% 100% at 50% 120%,rgba(168,85,247,.16),rgba(255,255,255,.6) 62%),#f7f2ff;
+  border-color:rgba(70,35,110,.14)}
+body[data-mood="day"] .loveReplay{background:rgba(255,255,255,.8);border-color:rgba(70,35,110,.16);color:#4b3568}
+.lk__pad button{height:56px}
+.lk__card{gap:14px;padding-top:18px}
+.loveScene{height:140px}
+.loveTx{top:6px;inset-inline-start:14px;font-size:16px}
+.lk__pad button{height:53px}

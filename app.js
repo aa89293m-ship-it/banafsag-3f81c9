@@ -236,6 +236,20 @@
   function pinSet(v) { localStorage.setItem(pinKey(), v); }
 
   function bindLock() {
+    try {
+      var ls = $('#loveScene');
+      if (ls) {
+        ls.classList.add('run');
+        var rp = $('#loveReplay');
+        if (rp) rp.addEventListener('click', function (e) {
+          e.stopPropagation();
+          ls.classList.remove('run');
+          void ls.offsetWidth;
+          ls.classList.add('run');
+          try { haptic(5); } catch (err) {}
+        });
+      }
+    } catch (e) {}
     var padBox = $('#pad');
     if (!padBox.children.length) {
       var LETTERS = { 1: '', 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', 0: '+' };

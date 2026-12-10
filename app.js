@@ -31,7 +31,8 @@
       document.documentElement.setAttribute('data-mood', mm0);
       document.body.setAttribute('data-mood', mm0);
     } catch (e) {}
-    paintParticles();
+    var _idle = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
+    _idle(function () { try { paintParticles(); } catch (e) {} });
     applyAccent(localStorage.getItem('semsemty.accent') || 'a');
     setTimeout(function () {
       try { paintTheme(savedTheme()); } catch (e) {}
@@ -168,6 +169,48 @@
 
   function cacheSpace() {
     try { if (S.space) localStorage.setItem('semsemty.space', JSON.stringify(S.space)); } catch (e) {}
+  }
+
+  /* ---------- offline-first cache: last known data + signed media urls ---------- */
+  var SNAP_KEY = 'semsemty.snap';
+  function saveSnap() {
+    if (!S.space) return;
+    try {
+      localStorage.setItem(SNAP_KEY, JSON.stringify({
+        t: Date.now(), sid: S.space.space_id,
+        members: S.members || [], dates: S.dates || [], albums: S.albums || [],
+        posts: (S.posts || []).slice(0, 60), activity: (S.activity || []).slice(0, 40),
+        statuses: S.statuses || [], garden: S.garden || [], pet: S.pet || null,
+        tracks: S.tracks || [], player: S.player || null
+      }));
+    } catch (e) {}
+  }
+  function hydrateSnap() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+      if (!s || !S.space || s.sid !== S.space.space_id) return false;
+      S.members = s.members || []; S.dates = s.dates || []; S.albums = s.albums || [];
+      S.posts = s.posts || []; S.activity = s.activity || []; S.statuses = s.statuses || [];
+      S.garden = s.garden || []; S.pet = s.pet || null; S.tracks = s.tracks || []; S.player = s.player || null;
+      S.member = (S.members || []).filter(function (m) { return m.user_id === S.me; })[0] || null;
+      return true;
+    } catch (e) { return false; }
+  }
+  var UMAP = null;
+  function uLoad() {
+    if (UMAP) return UMAP;
+    try { UMAP = JSON.parse(localStorage.getItem('semsemty.urls') || '{}') || {}; } catch (e) { UMAP = {}; }
+    return UMAP;
+  }
+  function uSave() {
+    try {
+      var m = uLoad(), now = Date.now(), out = {};
+      Object.keys(m).forEach(function (k) { if (m[k] && m[k].e > now) out[k] = m[k]; });
+      var ks = Object.keys(out);
+      if (ks.length > 400) ks = ks.slice(ks.length - 400);
+      var trim = {}; ks.forEach(function (k) { trim[k] = out[k]; });
+      localStorage.setItem('semsemty.urls', JSON.stringify(trim));
+    } catch (e) {}
   }
 
   async function mySpace() {
@@ -328,11 +371,15 @@
     $('#lock').hidden = true; $('#app').hidden = false;
     try { stopLockOrb(); } catch (e) {}
     try { playSnd('start'); } catch (e) {}
-    await loadAll();
+    hydrateSnap();
     markSeen();
     go(S.tab || 'home');
     subscribe();
     startPoll();
+    loadAll().then(function () {
+      saveSnap();
+      try { if (S.tab === 'home') renderHome(); else if (S.tab === 'space') renderSpace(); } catch (e) {}
+    }).catch(function () {});
   }
 
   /* ---------- keep both phones in step ---------- */
@@ -493,6 +540,7 @@
     cacheSpace();
     await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
     renderTop(); loadCover();
+    saveSnap();
   }
 
   async function loadMembers() {
@@ -501,7 +549,7 @@
     S.member = S.members.filter(function (m) { return m.user_id === S.me; })[0] || null;
     if (S.member && S.member.avatar_path) {
       var u = await sign(S.member.avatar_path);
-      if (u) { $('#meAvatar').src = u; $('#meAvatar').hidden = false; $('#meAvatarEmpty').hidden = true; }
+      if (u) { var _av = $('#meAvatar'); if (_av) { _av.src = u; _av.hidden = false; } var _ae = $('#meAvatarEmpty'); if (_ae) _ae.hidden = true; }
     }
   }
 
@@ -533,8 +581,15 @@
   async function sign(path) {
     if (!path) return null;
     if (S.urls[path]) return S.urls[path];
+    var m = uLoad(), hit = m[path];
+    if (hit && hit.u && hit.e > Date.now() + 60000) { S.urls[path] = hit.u; return hit.u; }
     var r = await db.storage.from('media').createSignedUrl(path, 60 * 60 * 12);
-    if (r.data && r.data.signedUrl) { S.urls[path] = r.data.signedUrl; return r.data.signedUrl; }
+    if (r.data && r.data.signedUrl) {
+      S.urls[path] = r.data.signedUrl;
+      m[path] = { u: r.data.signedUrl, e: Date.now() + 11 * 3600 * 1000 };
+      uSave();
+      return r.data.signedUrl;
+    }
     return null;
   }
 
@@ -556,12 +611,6 @@
           loadDates().then(function () { if (S.tab === 'dates') renderDates(); if (S.tab === 'home') renderDatesRow(); });
         });
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'albums', filter: 'space_id=eq.' + sid }, function () {
-        schedule('albums', function () { loadAlbums().then(function () { if (S.tab === 'gallery') renderGallery(); }); });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: 'space_id=eq.' + sid }, function () {
-        schedule('members', function () { loadMembers().then(renderTop); });
-      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'activity', filter: 'space_id=eq.' + sid }, function (pl) {
         var n = pl.new || {};
         if (n.actor && n.actor !== S.me) {
@@ -577,12 +626,6 @@
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'statuses', filter: 'space_id=eq.' + sid }, function () {
         schedule('statuses', function () { loadStatuses().then(function () { renderStatusRow(); renderMoodButton(); }); });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'garden', filter: 'space_id=eq.' + sid }, function () {
-        schedule('garden', function () { loadGarden().then(function () { if (S.tab === 'garden') renderGarden(); }); });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pets', filter: 'space_id=eq.' + sid }, function () {
-        schedule('pets', function () { loadPet().then(function () { if (S.tab === 'garden') renderPet(); }); });
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tracks', filter: 'space_id=eq.' + sid }, function () {
         schedule('tracks', function () { loadTracks().then(function () { if (S.tab === 'music') renderMusic(); paintNow(); }); });
@@ -1085,7 +1128,7 @@
       return box;
     }
 
-    var img = el('img'); img.alt = ''; img.loading = 'lazy';
+    var img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
     sign(p.media_path).then(function (u) { if (u) img.src = u; });
     img.addEventListener('click', function () {
       if (!img.src) return;
@@ -1165,7 +1208,7 @@
     var f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f || !S.space) return;
     try {
-      var out = await shrink(f, 2400, .92);
+      var out = await shrink(f, 1600, .85);
       if (S.coverPending) { await setCover(out.blob, out.type); S.coverPending = false; return; }
       await post('photo', out.blob, out.type, null, null);
       toast('وصلت');
@@ -1192,7 +1235,8 @@
       if (r.error) return toast('مش قادر أحفظها');
       S.urls = {};
       await loadMembers(); renderTop();
-      $('#meAvatar').hidden = false; $('#meAvatarEmpty').hidden = true;
+      var _av2 = $('#meAvatar'); if (_av2) _av2.hidden = false;
+      var _ae2 = $('#meAvatarEmpty'); if (_ae2) _ae2.hidden = true;
       toast('بقت صورتك');
     } catch (err) { toast('مش قادر أرفع الصورة'); }
   }
@@ -4527,7 +4571,7 @@
     if (!S.space) return;
     toast('برفع الصورة…');
     try {
-      var out = await shrink(blob, 2400, .92);
+      var out = await shrink(blob, 1600, .85);
       if (S.coverPending) { await setCover(out.blob, out.type); S.coverPending = false; return; }
       await post('photo', out.blob, out.type, null, null);
       toast('وصلت');

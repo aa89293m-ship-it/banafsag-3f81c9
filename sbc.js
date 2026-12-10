@@ -168,7 +168,7 @@
     /* change feed: the realtime socket is replaced by a light poll of the newest rows.
        Fires the same 'postgres_changes' callbacks with a {new: row} payload. */
     var channels = {};
-    var POLL = 5000;
+    var POLL = 15000;
     function channel(name) {
       var subs = [], timer = null, stopped = false, seen = {};
       var api = {
@@ -178,11 +178,13 @@
         },
         subscribe: function () {
           if (timer || stopped) return api;
+          var busy = false;
           var tick = async function () {
-            if (stopped || (g.document && g.document.hidden)) return;
+            if (stopped || busy || (g.document && g.document.hidden)) return;
+            busy = true;
             for (var i = 0; i < subs.length; i++) {
               var s = subs[i];
-              var qs = 'select=*&order=created_at.desc&limit=6';
+              var qs = 'select=*&order=created_at.desc&limit=3';
               if (s.filter) { var m = s.filter.match(/^(\w+)=eq\.(.+)$/); if (m) qs += '&' + m[1] + '=eq.' + enc(m[2]); }
               var r = await req('/rest/v1/' + s.table + '?' + qs, {});
               if (r.error || !r.data) continue;

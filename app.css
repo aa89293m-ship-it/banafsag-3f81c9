@@ -1425,3 +1425,55 @@ html.intro-on{overflow:hidden}
 
 /* dock: three items only */
 #dock{grid-template-columns:repeat(3,1fr)}
+
+/* ============================================================
+   media center (v33)
+   ============================================================ */
+.secHead--media h2::before{background:linear-gradient(180deg,#c084fc,#f472b6)}
+.mctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 18px 8px;padding:6px;border-radius:21px;
+  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+  border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 22px 50px -40px rgba(0,0,0,.9)}
+.mctab{position:relative;display:grid;justify-items:center;gap:1px;padding:8px 2px 9px;border-radius:16px;
+  color:var(--mut);transition:background .22s ease,color .22s ease,transform .18s ease,box-shadow .22s ease}
+.mctab b{font-size:16px;font-weight:900;line-height:1.1;letter-spacing:.2px;color:var(--txt);font-variant-numeric:tabular-nums}
+.mctab span{font-size:10.5px;font-weight:800;letter-spacing:.2px;opacity:.9}
+.mctab:active{transform:scale(.96)}
+.mctab.on{color:#fff;background:linear-gradient(135deg,rgba(192,132,252,.6),rgba(91,33,182,.66));
+  box-shadow:0 16px 34px -20px rgba(168,85,247,.95),inset 0 1px 0 rgba(255,255,255,.28)}
+.mctab.on b{color:#fff}
+.mctab__n{display:none}
+.mcmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px 10px;
+  font-size:10.5px;font-weight:700;color:var(--dim)}
+.mcmeta i{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.mcmeta i::before{content:'';width:5px;height:5px;border-radius:50%;background:linear-gradient(135deg,#c084fc,#f472b6)}
+.grid--media{grid-template-columns:repeat(2,1fr);gap:10px}
+.grid--media .gitem{border-radius:20px;box-shadow:0 20px 40px -32px rgba(0,0,0,.9)}
+.grid--media .gitem--wide{grid-column:span 2;aspect-ratio:16/10}
+.grid--media .gitem__cap{font-size:10.5px;padding:18px 10px 8px}
+.grid--media .mediaAdd{grid-column:span 2;aspect-ratio:auto;min-height:96px;border-radius:20px}
+.grid--media .empty{grid-column:span 2}
+
+/* media center — tile overlays refined */
+.grid--media .gitem__cap{bottom:0;inset-inline:0;padding:24px 10px 9px;font-size:10.5px;
+  background:linear-gradient(180deg,rgba(6,3,12,0),rgba(6,3,12,.82))}
+.grid--media .gcap{top:5px;bottom:auto;inset-inline-start:auto;inset-inline-end:5px;padding:5px 9px;
+  border-radius:11px;font-size:9.5px;background:rgba(10,5,18,.62);border-color:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.grid--media .gitem--wide .gitem__cap{inset-inline:auto;top:6px;bottom:auto;inset-inline-end:auto;inset-inline-start:8px;
+  padding:4px 9px;border-radius:10px;background:rgba(10,5,18,.62);backdrop-filter:blur(6px);font-size:10px}
+.grid--media .gitem--wide .gcap{top:auto;bottom:52px;inset-inline-end:8px}
+
+/* media center — video cards */
+.grid--media .gitem--vid{aspect-ratio:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+.grid--media .gitem--vid video{width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;background:#0a0512;display:block}
+.gvid__head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px 7px 7px}
+.gvid__cap{font-size:11px;font-weight:800;color:var(--txt);opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gvid__acts{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.gvid__b{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:10px;font-size:9.5px;font-weight:800;
+  color:#efe6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.gvid__b svg{opacity:.85}
+.gvid__b--del{color:#fda4af;background:rgba(225,29,72,.16);border-color:rgba(251,113,133,.3);padding:5px 7px}
+.gitem--vid.is-armed .gvid__b--del{background:#e11d48;color:#fff;border-color:transparent}
+.gvid__b--del{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#fda4af}
+.gitem--vid.is-armed .gvid__b--del{background:#e11d48;color:#fff;border-color:transparent}
+.grid--media .gitem--solo{grid-column:span 2;aspect-ratio:16/10}
+#scr-gallery{padding-bottom:132px}

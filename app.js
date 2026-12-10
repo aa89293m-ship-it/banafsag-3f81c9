@@ -18,7 +18,7 @@
 
   var S = {
     me: null, space: null, member: null, members: [], posts: [], dates: [], albums: [],
-    urls: {}, tab: 'home', pin: '', tick: null, chan: null, seen: {}, album: 'all',
+    urls: {}, tab: 'home', pin: '', tick: null, chan: null, seen: {}, album: 'all', mediaTab: 'all',
     tick: null, rec: null, audio: null, badge: 0, notif: true
   };
 
@@ -912,21 +912,57 @@
     if (S.tab === 'dates') renderDates(); else renderDatesRow();
   }
 
-  /* ================= gallery ================= */
+  function albumsLabel(n) {
+    if (!n) return 'من غير ألبومات';
+    if (n === 1) return 'ألبوم واحد';
+    if (n === 2) return 'ألبومين';
+    return ar(n) + ' ألبومات';
+  }
+
+  /* ================= media center ================= */
   function renderGallery() {
-    var row = $('#albumRow'); row.innerHTML = '';
     var media = S.posts.filter(function (p) { return p.kind === 'photo' || p.kind === 'video'; });
     var nPhoto = media.filter(function (p) { return p.kind === 'photo'; }).length;
     var nVid = media.filter(function (p) { return p.kind === 'video'; }).length;
-    statStrip('#galleryStats', [
-      { v: ar(nPhoto), t: 'صورة', on: true },
-      { v: ar(nVid), t: 'فيديو' },
-      { v: ar((S.albums || []).length), t: 'ألبوم' }
-    ]);
-    function countOf(id) {
-      return media.filter(function (p) { return id === 'all' || p.album_id === id; }).length;
+    var tab = S.mediaTab || 'all';
+
+    /* segmented tabs: الكل / الصور / الفيديوهات */
+    var tabs = $('#mediaTabs');
+    if (tabs) {
+      tabs.innerHTML = '';
+      [
+        { id: 'all', t: 'الكل', n: media.length },
+        { id: 'photo', t: 'الصور', n: nPhoto },
+        { id: 'video', t: 'الفيديوهات', n: nVid }
+      ].forEach(function (x) {
+        var b = el('button', 'mctab' + (tab === x.id ? ' on' : ''));
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', tab === x.id ? 'true' : 'false');
+        b.innerHTML = '<b>' + (x.n ? ar(x.n) : '–') + '</b><span>' + esc(x.t) + '</span>';
+        b.addEventListener('click', function () {
+          if (S.mediaTab === x.id) return;
+          haptic(6); S.mediaTab = x.id; renderGallery();
+        });
+        tabs.appendChild(b);
+      });
     }
-    var chips = [{ id: 'all', title: 'الكل' }].concat(S.albums);
+
+    var meta = $('#galleryMeta');
+    if (meta) {
+      var hint = tab === 'photo' ? 'الصور بس، من كل الألبومات'
+        : tab === 'video' ? 'الفيديوهات بس، وبتشتغل من هنا'
+        : 'الصور والفيديوهات في مكان واحد';
+      meta.innerHTML = '<i>' + esc(hint) + '</i><i>' + esc(albumsLabel((S.albums || []).length)) + '</i>';
+    }
+
+    /* albums row (filter جوه التاب) */
+    var row = $('#albumRow'); row.innerHTML = '';
+    var inTab = media.filter(function (p) { return tab === 'all' || p.kind === tab; });
+    function countOf(id) {
+      return inTab.filter(function (p) { return id === 'all' || p.album_id === id; }).length;
+    }
+    var chips = [{ id: 'all', title: 'كل الألبومات' }].concat(S.albums || []);
     chips.forEach(function (a) {
       var n = countOf(a.id);
       var c = el('button', 'chipbtn' + (S.album === a.id ? ' on' : ''));
@@ -942,21 +978,32 @@
     add.addEventListener('click', function () { haptic(6); newAlbum(); });
     row.appendChild(add);
 
+    /* grid */
     var grid = $('#galleryGrid'); grid.innerHTML = '';
-    var items = media.filter(function (p) { return S.album === 'all' || p.album_id === S.album; });
+    var items = inTab.filter(function (p) { return S.album === 'all' || p.album_id === S.album; });
     if (!items.length) {
+      var copy = tab === 'photo'
+        ? { b: 'مفيش صور هنا لسه', s: 'ارفع أول صورة وهتلاقيها في التاب ده على طول.' }
+        : tab === 'video'
+          ? { b: 'مفيش فيديوهات لسه', s: 'أول فيديو بينّا هيظهر هنا، وبيشتغل من غير ما تخرج.' }
+          : { b: 'لسه مفيش حاجة هنا', s: 'ارفع أول صورة أو فيديو بينّا، وهتظهر في المكان اللي انت اختارته.' };
+      if (S.album !== 'all') copy = { b: 'الألبوم ده فاضي', s: 'مفيش حاجة في الألبوم ده لسه، ضيف أول حاجة فيه.' };
       var e = el('div', 'empty');
-      e.innerHTML = '<i class="empty__ic">' + ic('image', 36) + '</i>' +
-        '<b>لسه مفيش حاجة هنا</b>' +
-        '<span>ارفع أول صورة أو فيديو بينّا، وهتظهر في المكان اللي انت اختارته.</span>';
+      e.innerHTML = '<i class="empty__ic">' + ic(tab === 'video' ? 'play' : 'image', 36) + '</i>' +
+        '<b>' + esc(copy.b) + '</b>' +
+        '<span>' + esc(copy.s) + '</span>';
       var up = el('button', 'chipbtn chipbtn--accent');
       up.type = 'button';
-      up.innerHTML = ic('camera', 15) + '<span>ارفع صورة</span>';
+      up.innerHTML = ic('camera', 15) + '<span>ارفع حاجة</span>';
       up.addEventListener('click', function () { haptic(6); uploadSheet(); });
       e.appendChild(up);
       grid.appendChild(e); return;
     }
-    items.forEach(function (p) { grid.appendChild(mediaTile(p)); });
+    items.forEach(function (p, i) {
+      var t = mediaTile(p);
+      if (items.length % 2 === 1 && i === items.length - 1 && items.length > 1) t.classList.add('gitem--solo');
+      grid.appendChild(t);
+    });
     if (items.length < 6) {
       var more = el('button', 'mediaAdd');
       more.type = 'button';
@@ -967,21 +1014,40 @@
   }
 
   function mediaTile(p) {
-    var box = el('div', 'gitem' + (p.kind === 'video' ? ' gitem--wide' : ''));
-    if (p.kind === 'photo') {
-      var img = el('img'); img.alt = ''; img.loading = 'lazy';
-      sign(p.media_path).then(function (u) { if (u) img.src = u; });
-      img.addEventListener('click', function () {
-        if (!img.src) return;
-        $('#viewerImg').src = img.src; $('#viewerCap').textContent = p.caption || '';
-        $('#viewer').hidden = false;
-      });
-      box.appendChild(img);
-    } else {
+    var isVid = p.kind === 'video';
+    var box = el('div', 'gitem' + (isVid ? ' gitem--wide gitem--vid' : ''));
+
+    if (isVid) {
+      /* video card: header strip + player (no overlays on the controls) */
+      var head = el('div', 'gvid__head');
+      head.innerHTML = '<span class="gvid__cap">' + esc(p.caption || 'فيديو') + '</span>';
+      var acts = el('div', 'gvid__acts');
+      var edit = el('button', 'gvid__b'); edit.type = 'button';
+      edit.innerHTML = ic('spark', 11) + '<span>' + (p.caption ? 'عدّل' : 'كلام') + '</span>';
+      edit.addEventListener('click', function (e) { e.stopPropagation(); captionSheet(p); });
+      acts.appendChild(edit);
+      var dl = el('button', 'gvid__b gvid__b--del'); dl.type = 'button';
+      dl.setAttribute('aria-label', 'امسح');
+      dl.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Z" fill="currentColor"/></svg>';
+      dl.addEventListener('click', function (e) { e.stopPropagation(); armTile(box, dl, function () { delPost(p); }); });
+      acts.appendChild(dl);
+      head.appendChild(acts);
+      box.appendChild(head);
+
       var v = el('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata';
       sign(p.media_path).then(function (u) { if (u) v.src = u; });
       box.appendChild(v);
+      return box;
     }
+
+    var img = el('img'); img.alt = ''; img.loading = 'lazy';
+    sign(p.media_path).then(function (u) { if (u) img.src = u; });
+    img.addEventListener('click', function () {
+      if (!img.src) return;
+      $('#viewerImg').src = img.src; $('#viewerCap').textContent = p.caption || '';
+      $('#viewer').hidden = false;
+    });
+    box.appendChild(img);
     if (p.caption) box.appendChild(el('div', 'gitem__cap', p.caption));
 
     var del = el('button', 'gitem__del'); del.type = 'button'; del.setAttribute('aria-label', 'امسح');

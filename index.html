@@ -36,50 +36,29 @@
   <div class="splash__sub">حاجة صغيرة، بينّا بس</div>
 </div>
 
-<main id="lock" class="lock">
-  <div class="vault__bg" aria-hidden="true">
-    <span class="vault__orb vault__orb--a"></span>
-    <span class="vault__orb vault__orb--b"></span>
-    <span class="vault__orb vault__orb--c"></span>
-    <span class="vault__shaft"></span>
-    <span class="vault__grain"></span>
-  </div>
-  <div class="vault">
-    <header class="vault__head">
-      <div class="vault__logo" aria-hidden="true">
-        <svg viewBox="0 0 120 120">
-          <defs>
-            <linearGradient id="vgrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#F0B5E9"/><stop offset=".5" stop-color="#C99AFF"/><stop offset="1" stop-color="#7625D6"/>
-            </linearGradient>
-            <radialGradient id="vglow" cx=".5" cy=".5" r=".5">
-              <stop offset="0" stop-color="#C99AFF" stop-opacity=".55"/><stop offset="1" stop-color="#C99AFF" stop-opacity="0"/>
-            </radialGradient>
-          </defs>
-          <circle class="vault__halo" cx="60" cy="60" r="58" fill="url(#vglow)"/>
-          <circle class="vault__ring" cx="60" cy="60" r="50" fill="none" stroke="url(#vgrad)" stroke-width="1.6"/>
-          <circle class="vault__ring vault__ring--b" cx="60" cy="60" r="40" fill="none" stroke="url(#vgrad)" stroke-width=".9" stroke-dasharray="3 7"/>
-          <path class="vault__glyph" d="M60 82c-1.4 0-2.7-.5-3.7-1.5-8.5-8-18.3-15.6-18.3-26.2 0-6.9 5.3-12.3 11.9-12.3 4.2 0 8 2.3 10.1 5.9 2.1-3.6 5.9-5.9 10.1-5.9 6.6 0 11.9 5.4 11.9 12.3 0 10.6-9.8 18.2-18.3 26.2-1 1-2.3 1.5-3.7 1.5Z" fill="url(#vgrad)"/>
-          <circle class="vault__spark" cx="60" cy="60" r="2.4" fill="#fff"/>
-        </svg>
-      </div>
-      <h1 class="vault__mark">سمسمتي</h1>
-      <p class="vault__sub">اكتب السر اللي بينّا</p>
-      <div class="vault__word">SEMSEMTY</div>
-    </header>
-
-    <div class="vault__mid">
-      <div class="dots" id="dots" aria-label="السر"></div>
-      <p class="vault__hint" id="lockHint">٦ أرقام</p>
+<main id="lock" class="lk">
+  <div class="lk__aur" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="lk__card">
+    <div class="lk__brand">
+      <span class="lk__eyebrow">SEMSEMTY</span>
+      <h1 class="lk__mark">سمسمتي</h1>
+      <span class="lk__rule" aria-hidden="true"></span>
+      <p class="lk__sub">السر اللي بينّا</p>
     </div>
 
-    <div class="vault__foot">
-      <div class="pad" id="pad"></div>
-      <button class="bio" id="btnBio" type="button" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V9a7 7 0 0 0-7-7Zm0 2a5 5 0 0 1 5 5v3H7V9a5 5 0 0 1 5-5Zm0 9a2 2 0 0 1 1 3.7V19h-2v-2.3A2 2 0 0 1 12 13Z"/></svg>
-        افتح بالبصمة
+    <div class="lk__dial">
+      <div class="dots" id="dots" aria-label="السر"></div>
+      <p class="lk__hint" id="lockHint">٦ أرقام</p>
+    </div>
+
+    <div class="pad lk__pad" id="pad"></div>
+
+    <div class="lk__foot">
+      <button class="lk__bio" id="btnBio" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-2.1 0-4 .8-5.4 2.2a1 1 0 0 0 1.4 1.4A5.7 5.7 0 0 1 12 5c3.1 0 5.7 2.5 5.7 5.7 0 1.4-.1 2.6-.4 3.8a1 1 0 1 0 1.9.6c.3-1.4.5-2.8.5-4.4C19.7 6.4 16.3 3 12 3Zm-8 6.4a1 1 0 0 0-1 1c0 4.2.9 7.6 2.4 10a1 1 0 0 0 1.7-1C5.7 17.4 5 14.4 5 10.4a1 1 0 0 0-1-1Zm16 0a1 1 0 0 0-1 1c0 1.3-.1 2.5-.4 3.6a1 1 0 1 0 1.9.6c.3-1.2.5-2.6.5-4.2a1 1 0 0 0-1-1ZM12 7.6A3.1 3.1 0 0 0 8.9 10.7c0 3.4-.5 6.3-1.5 8.6a1 1 0 0 0 1.8.8c1.1-2.5 1.7-5.7 1.7-9.4a1.1 1.1 0 0 1 2.2 0c0 2.6-.2 5-.7 7.1a1 1 0 1 0 2 .4c.5-2.2.7-4.7.7-7.5A3.1 3.1 0 0 0 12 7.6Zm0 3.5a1 1 0 0 0-1 1c0 2.7-.3 4.9-.9 6.7a1 1 0 1 0 1.9.7c.7-2 1-4.4 1-7.4a1 1 0 0 0-1-1Zm-4.6 6.4a1 1 0 0 0-1.2.6c-.2.5 0 1.1.5 1.3.6.2 1.1 0 1.3-.5.2-.6 0-1.2-.6-1.4Z"/></svg>
+        <span>افتح بالبصمة</span>
       </button>
-      <div class="vault__note">مساحة مقفولة، بينّا بس</div>
+      <span class="lk__note">مقفولة، وبينّا بس</span>
     </div>
   </div>
 </main>
@@ -405,26 +384,6 @@
 <input type="file" id="fileDatePhoto" accept="image/*" hidden>
 
 <script>
-(function () {
-  var p = document.getElementById('pad');
-  if (p && !p.children.length) {
-    var AR = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
-    for (var i = 1; i <= 9; i++) {
-      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-n', String(i)); b.textContent = AR[i]; p.appendChild(b);
-    }
-    var bio = document.createElement('button'); bio.type = 'button'; bio.className = 'pad__bio is-off'; bio.id = 'padBio'; bio.disabled = true;
-    bio.setAttribute('aria-label', '\u0627\u0641\u062a\u062d \u0628\u0627\u0644\u0628\u0635\u0645\u0629');
-    bio.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-2.1 0-4 .8-5.4 2.2a1 1 0 0 0 1.4 1.4A5.7 5.7 0 0 1 12 5c3.1 0 5.7 2.5 5.7 5.7 0 1.4-.1 2.6-.4 3.8a1 1 0 1 0 1.9.6c.3-1.4.5-2.8.5-4.4C19.7 6.4 16.3 3 12 3Zm-8 6.4a1 1 0 0 0-1 1c0 4.2.9 7.6 2.4 10a1 1 0 0 0 1.7-1C5.7 17.4 5 14.4 5 10.4a1 1 0 0 0-1-1Zm16 0a1 1 0 0 0-1 1c0 1.3-.1 2.5-.4 3.6a1 1 0 1 0 1.9.6c.3-1.2.5-2.6.5-4.2a1 1 0 0 0-1-1ZM12 7.6A3.1 3.1 0 0 0 8.9 10.7c0 3.4-.5 6.3-1.5 8.6a1 1 0 0 0 1.8.8c1.1-2.5 1.7-5.7 1.7-9.4a1.1 1.1 0 0 1 2.2 0c0 2.6-.2 5-.7 7.1a1 1 0 1 0 2 .4c.5-2.2.7-4.7.7-7.5A3.1 3.1 0 0 0 12 7.6Zm0 3.5a1 1 0 0 0-1 1c0 2.7-.3 4.9-.9 6.7a1 1 0 1 0 1.9.7c.7-2 1-4.4 1-7.4a1 1 0 0 0-1-1Z"/></svg>';
-    p.appendChild(bio);
-    var z = document.createElement('button'); z.type = 'button'; z.setAttribute('data-n', '0'); z.textContent = AR[0]; p.appendChild(z);
-    var del = document.createElement('button'); del.type = 'button'; del.className = 'ghost pad__del';
-    del.setAttribute('aria-label', '\u0627\u0645\u0633\u062d');
-    del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5h8.9a2.6 2.6 0 0 1 2.6 2.6v7.8a2.6 2.6 0 0 1-2.6 2.6H9.5L4 12.7a1 1 0 0 1 0-1.4Z"/><path d="M12.4 9.7l4.3 4.6M16.7 9.7l-4.3 4.6"/></svg>';
-    p.appendChild(del);
-  }
-  var dots = document.getElementById('dots');
-  if (dots && !dots.children.length) { for (var k = 0; k < 6; k++) dots.appendChild(document.createElement('i')); }
-})();
 setTimeout(function () {
   var s = document.getElementById('splash');
   if (!s) return;
@@ -434,6 +393,6 @@ setTimeout(function () {
 </script>
 <script defer src="sbc.js?v=1"></script>
 <script defer src="data.js?v=13"></script>
-<script src="app.js?v=35" defer></script>
+<script src="app.js?v=37" defer></script>
 </body>
 </html>

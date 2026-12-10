@@ -220,8 +220,10 @@
   function bindLock() {
     var padBox = $('#pad');
     if (!padBox.children.length) {
+      var LETTERS = { 1: '', 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', 0: '+' };
       ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (d) {
-        var b = el('button', null, ar(d)); b.type = 'button'; b.setAttribute('data-n', d);
+        var b = el('button'); b.type = 'button'; b.setAttribute('data-n', d);
+        b.innerHTML = '<span>' + ar(d) + '</span><small>' + (LETTERS[d] || '') + '</small>';
         padBox.appendChild(b);
       });
       var bioSlot2 = el('button', 'pad__bio', '');
@@ -229,7 +231,9 @@
       bioSlot2.setAttribute('aria-label', 'افتح بالبصمة');
       bioSlot2.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-2.1 0-4 .8-5.4 2.2a1 1 0 0 0 1.4 1.4A5.7 5.7 0 0 1 12 5c3.1 0 5.7 2.5 5.7 5.7 0 1.4-.1 2.6-.4 3.8a1 1 0 1 0 1.9.6c.3-1.4.5-2.8.5-4.4C19.7 6.4 16.3 3 12 3Zm-8 6.4a1 1 0 0 0-1 1c0 4.2.9 7.6 2.4 10a1 1 0 0 0 1.7-1C5.7 17.4 5 14.4 5 10.4a1 1 0 0 0-1-1Zm16 0a1 1 0 0 0-1 1c0 1.3-.1 2.5-.4 3.6a1 1 0 1 0 1.9.6c.3-1.2.5-2.6.5-4.2a1 1 0 0 0-1-1ZM12 7.6A3.1 3.1 0 0 0 8.9 10.7c0 3.4-.5 6.3-1.5 8.6a1 1 0 0 0 1.8.8c1.1-2.5 1.7-5.7 1.7-9.4a1.1 1.1 0 0 1 2.2 0c0 2.6-.2 5-.7 7.1a1 1 0 1 0 2 .4c.5-2.2.7-4.7.7-7.5A3.1 3.1 0 0 0 12 7.6Zm0 3.5a1 1 0 0 0-1 1c0 2.7-.3 4.9-.9 6.7a1 1 0 1 0 1.9.7c.7-2 1-4.4 1-7.4a1 1 0 0 0-1-1Zm-4.6 6.4a1 1 0 0 0-1.2.6c-.2.5 0 1.1.5 1.3.6.2 1.1 0 1.3-.5.2-.6 0-1.2-.6-1.4Z"/></svg>';
       padBox.appendChild(bioSlot2);
-      var zero = el('button', null, ar('0')); zero.type = 'button'; zero.setAttribute('data-n', '0'); padBox.appendChild(zero);
+      var zero = el('button'); zero.type = 'button'; zero.setAttribute('data-n', '0');
+      zero.innerHTML = '<span>' + ar('0') + '</span><small>+</small>';
+      padBox.appendChild(zero);
       var del = el('button', 'ghost pad__del', '');
       del.type = 'button'; del.setAttribute('aria-label', 'امسح');
       del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5h8.9a2.6 2.6 0 0 1 2.6 2.6v7.8a2.6 2.6 0 0 1-2.6 2.6H9.5L4 12.7a1 1 0 0 1 0-1.4Z"/><path d="M12.4 9.7l4.3 4.6M16.7 9.7l-4.3 4.6"/></svg>';
@@ -1355,6 +1359,23 @@
     });
   }
 
+  function manageMessages() {
+    var msgs = (S.posts || []).filter(function (p) { return p.kind === 'text'; })
+      .slice().sort(function (a, b) { return new Date(b.created_at) - new Date(a.created_at); });
+    var box = openSheet('<h3 class="sh">الرسائل</h3><p class="shSub">مسح رسالة من هنا.</p><div class="sheetOpts" id="mmgOpts"></div>');
+    var g = box.querySelector('#mmgOpts');
+    if (!msgs.length) { g.appendChild(el('div', 'shSub', 'لسه مفيش رسائل.')); return; }
+    msgs.forEach(function (m) {
+      var row = el('div', 'sheetOpt');
+      var l = el('div', 'moL');
+      l.innerHTML = '<b>' + esc((m.body || '').slice(0, 26)) + '</b><i>' + (m.author_id === S.me ? 'منك' : 'منها') + '</i>';
+      var del = el('button', 'mini mini--danger', 'امسح'); del.type = 'button';
+      del.addEventListener('click', function () { armDelete(del, function () { closeSheet(); delPost(m); }); });
+      row.appendChild(l); row.appendChild(del);
+      g.appendChild(row);
+    });
+  }
+
   /* ================= settings ================= */
   function setGroupWrap(icon, title) {
     var g = el('div', 'setGroup');
@@ -1470,6 +1491,7 @@
     var g4 = setGroupWrap('spark', 'المحتوى');
     g4.card.appendChild(setRow('الذكريات', 'ضيف أو عدّل أو امسح أي تاريخ', [{ t: 'افتح', fn: manageDates }]));
     g4.card.appendChild(setRow('الصور والفيديوهات', 'كلام على الصور ومسح', [{ t: 'افتح', fn: manageMedia }]));
+    g4.card.appendChild(setRow('الرسائل', 'مسح رسالة من كلامنا', [{ t: 'افتح', fn: manageMessages }]));
     list.appendChild(g4.g);
 
     var g3 = setGroupWrap('lock', 'الخصوصية والأمان');
@@ -2832,14 +2854,8 @@
     cp.innerHTML = '<b>انسخ الكلام</b><i></i>';
     cp.addEventListener('click', function () { closeSheet(); copy(m.body || '', 'اتنسخ'); });
     g.appendChild(cp);
-    if (mine) {
-      var dl = el('button', 'sheetOpt'); dl.type = 'button';
-      dl.innerHTML = '<b>امسح الرسالة</b><i>مش هترجع تاني</i>';
-      dl.addEventListener('click', function () {
-        armDelete(dl, function () { closeSheet(); delPost(m); });
-      });
-      g.appendChild(dl);
-    }
+    var hint = el('p', 'shSub', 'مسح الرسائل من الإعدادات.');
+    box.appendChild(hint);
   }
 
   async function sendMsg() {

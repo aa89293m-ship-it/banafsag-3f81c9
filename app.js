@@ -19,7 +19,7 @@
   var S = {
     me: null, space: null, member: null, members: [], posts: [], dates: [], albums: [],
     urls: {}, tab: 'home', pin: '', tick: null, chan: null, seen: {}, album: 'all', mediaTab: 'all',
-    tick: null, rec: null, audio: null, badge: 0, notif: true
+    tick: null, rec: null, audio: null, badge: 0, notif: true, studioTab: 'themes', preview: null
   };
 
   /* ================= boot ================= */
@@ -28,6 +28,17 @@
   async function boot() {
     paintParticles();
     applyAccent(localStorage.getItem('semsemty.accent') || 'a');
+    setTimeout(function () {
+      try { paintTheme(savedTheme()); } catch (e) {}
+      try { paintMotion(); } catch (e) {}
+      try {
+        var fxSaved = localStorage.getItem('semsemty.fx');
+        if (fxSaved != null) document.body.setAttribute('data-fx', fxSaved);
+        document.body.setAttribute('data-pframe', localStorage.getItem('semsemty.pframe') || 'p0');
+        document.body.setAttribute('data-glowb', localStorage.getItem('semsemty.glowb') === '1' ? '1' : '0');
+        if (localStorage.getItem('semsemty.dust') === '0') { var dd = document.querySelector('.dust'); if (dd) dd.style.display = 'none'; }
+      } catch (e) {}
+    }, 0);
     applyWall(localStorage.getItem('semsemty.wall') || 'w0');
     applyFrame(localStorage.getItem('semsemty.frame') || 'f0');
     S.notif = localStorage.getItem('semsemty.notif') !== '0';
@@ -294,6 +305,7 @@
 
   async function unlock() {
     $('#lock').hidden = true; $('#app').hidden = false;
+    try { playSnd('start'); } catch (e) {}
     await loadAll();
     markSeen();
     go(S.tab || 'home');
@@ -1376,6 +1388,447 @@
     });
   }
 
+
+  /* ================= customization studio ================= */
+  var THEMES = [
+    { id: 'midnight', name: 'Midnight Purple', tag: 'الأصلي', accent: '#a855f7', violet: '#7c3aed', lav: '#d8b4fe', rose: '#f472b6',
+      bg0: '#050309', bg1: '#0a0614', bg2: '#120a20', fx: '', card: 'glass', btn: 'soft',
+      au: ['rgba(124,58,237,.85)', 'rgba(244,114,182,.5)', 'rgba(88,28,135,.9)', 'rgba(168,85,247,.55)'] },
+    { id: 'lavender', name: 'Royal Lavender', tag: 'هادي', accent: '#c4b5fd', violet: '#8b5cf6', lav: '#ede9fe', rose: '#f0abfc',
+      bg0: '#06050e', bg1: '#0c0a1c', bg2: '#171232', fx: '', card: 'glass', btn: 'soft',
+      au: ['rgba(139,92,246,.8)', 'rgba(196,181,253,.45)', 'rgba(76,29,149,.85)', 'rgba(196,181,253,.5)'] },
+    { id: 'violet', name: 'Violet Dreams', tag: 'قوي', accent: '#d946ef', violet: '#9333ea', lav: '#f5d0fe', rose: '#f472b6',
+      bg0: '#0a0412', bg1: '#120720', bg2: '#1e0b34', fx: '', card: 'glass', btn: 'soft',
+      au: ['rgba(147,51,234,.85)', 'rgba(217,70,239,.5)', 'rgba(112,26,117,.85)', 'rgba(217,70,239,.5)'] },
+    { id: 'galaxy', name: 'Purple Galaxy', tag: 'نجوم', accent: '#8b5cf6', violet: '#6d28d9', lav: '#c4b5fd', rose: '#38bdf8',
+      bg0: '#03030a', bg1: '#070617', bg2: '#0e0b28', fx: 'stars', card: 'outline', btn: 'soft',
+      au: ['rgba(109,40,217,.9)', 'rgba(56,189,248,.45)', 'rgba(49,46,129,.9)', 'rgba(139,92,246,.55)'] },
+    { id: 'romance', name: 'Soft Romance', tag: 'دافي', accent: '#f472b6', violet: '#be185d', lav: '#fbcfe8', rose: '#fda4af',
+      bg0: '#0b0508', bg1: '#150810', bg2: '#24101c', fx: '', card: 'solid', btn: 'round',
+      au: ['rgba(190,24,93,.75)', 'rgba(251,113,133,.5)', 'rgba(120,20,60,.85)', 'rgba(244,114,182,.55)'] },
+    { id: 'luxury', name: 'Dark Luxury', tag: 'ذهبي', accent: '#d4af6a', violet: '#a67c3d', lav: '#f0dfb8', rose: '#c9a227',
+      bg0: '#040404', bg1: '#0a0908', bg2: '#14110c', fx: 'grain', card: 'solid', btn: 'sharp',
+      au: ['rgba(166,124,61,.7)', 'rgba(212,175,106,.4)', 'rgba(60,48,26,.9)', 'rgba(212,175,106,.45)'] }
+  ];
+  var STUDIO_TABS = [['themes', 'السمات'], ['motion', 'الحركة'], ['fx', 'التأثيرات'], ['sound', 'الصوت'], ['general', 'عام']];
+
+  function hexRgb(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return '168,85,247';
+    return parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16);
+  }
+  function myThemes() {
+    try { return JSON.parse(localStorage.getItem('semsemty.mythemes') || '[]'); } catch (e) { return []; }
+  }
+  function saveMyThemes(a) { localStorage.setItem('semsemty.mythemes', JSON.stringify(a)); }
+  function allThemes() { return (THEMES || []).concat(myThemes()); }
+  function themeById(id) {
+    var all = allThemes();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return (THEMES && THEMES[0]) || { id: 'midnight', name: 'Midnight Purple', accent: '#a855f7', violet: '#7c3aed', lav: '#d8b4fe', rose: '#f472b6', bg0: '#050309', bg1: '#0a0614', bg2: '#120a20', fx: '', card: 'glass', btn: 'soft', au: [] };
+  }
+  function themeVars(t) {
+    return {
+      '--accent': t.accent, '--accent-rgb': hexRgb(t.accent), '--pur2': t.accent,
+      '--violet': t.violet, '--violet-rgb': hexRgb(t.violet),
+      '--lav': t.lav, '--lav-rgb': hexRgb(t.lav), '--glow-rgb': hexRgb(t.lav),
+      '--rose': t.rose, '--rose-rgb': hexRgb(t.rose),
+      '--bg0': t.bg0, '--bg1': t.bg1, '--bg2': t.bg2,
+      '--au1': (t.au && t.au[0]) || 'rgba(124,58,237,.85)', '--au2': (t.au && t.au[1]) || 'rgba(244,114,182,.5)',
+      '--au3': (t.au && t.au[2]) || 'rgba(88,28,135,.9)', '--au4': (t.au && t.au[3]) || 'rgba(168,85,247,.55)'
+    };
+  }
+  function paintTheme(t) {
+    var r = document.documentElement.style, v = themeVars(t);
+    Object.keys(v).forEach(function (k) { r.setProperty(k, v[k]); });
+    document.body.setAttribute('data-card', t.card || 'glass');
+    document.body.setAttribute('data-btn', t.btn || 'soft');
+    var base = (document.body.getAttribute('data-fx') || '').split(' ').filter(function (x) {
+      return x && ['stars', 'grain', 'nofx'].indexOf(x) < 0;
+    });
+    var add = (t.fx || '').split(' ').filter(Boolean);
+    document.body.setAttribute('data-fx', base.concat(add).join(' '));
+  }
+  function applyTheme(t, quiet) {
+    paintTheme(t);
+    localStorage.setItem('semsemty.theme', t.id);
+    if (!quiet) { haptic(8); toast('اتطبقت: ' + t.name); }
+  }
+  function savedTheme() { return themeById(localStorage.getItem('semsemty.theme') || 'midnight'); }
+
+  function themeCard(t) {
+    var c = el('div', 'thCard' + ((localStorage.getItem('semsemty.theme') || 'midnight') === t.id ? ' on' : ''));
+    var pv = el('div', 'thCard__pv');
+    pv.style.background = 'linear-gradient(165deg,' + t.bg2 + ',' + t.bg0 + ')';
+    pv.innerHTML = '<i style="background:' + t.accent + '"></i><i style="background:' + t.rose + '"></i>' +
+      '<div class="thCard__bar"><em style="background:' + t.accent + '"></em>' +
+      '<em style="background:' + t.violet + '"></em><em style="background:' + t.lav + '"></em></div>' +
+      '<div class="thCard__tick">✓</div>';
+    var m = el('div', 'thCard__m');
+    m.innerHTML = '<b>' + esc(t.name) + '</b><span>' + esc(t.tag || 'سمّتك') + '</span>';
+    c.appendChild(pv); c.appendChild(m);
+    c.addEventListener('click', function () {
+      haptic(6); S.preview = t; paintTheme(t); renderSettings();
+    });
+    if (String(t.id).indexOf('my-') === 0) {
+      var del = el('button', 'thCard__del', '×'); del.type = 'button';
+      del.style.cssText = 'position:absolute;top:6px;inset-inline-start:6px;width:22px;height:22px;border-radius:50%;' +
+        'background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:13px;line-height:1';
+      del.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var rest = myThemes().filter(function (x) { return x.id !== t.id; });
+        saveMyThemes(rest);
+        if (localStorage.getItem('semsemty.theme') === t.id) applyTheme(THEMES[0], true);
+        toast('اتشالت'); renderSettings();
+      });
+      c.appendChild(del);
+    }
+    return c;
+  }
+
+
+  /* ---------- sound engine ---------- */
+  function sndCfg() {
+    try { return Object.assign({ start: 1, ui: 1, notif: 1, vol: 70, mute: 0 }, JSON.parse(localStorage.getItem('semsemty.snd') || '{}')); }
+    catch (e) { return { start: 1, ui: 1, notif: 1, vol: 70, mute: 0 }; }
+  }
+  function sndSet(o) { localStorage.setItem('semsemty.snd', JSON.stringify(o)); }
+  function playSnd(kind) {
+    var c = sndCfg();
+    if (c.mute) return;
+    if (kind === 'ui' && !c.ui) return;
+    if (kind === 'start' && !c.start) return;
+    if (kind === 'notif' && !c.notif) return;
+    var v = Math.max(0, Math.min(1, (c.vol || 0) / 100)) * 0.16;
+    if (v <= 0.001) return;
+    if (kind === 'start') { blip(523, .2, v); setTimeout(function () { blip(784, .24, v); }, 150); setTimeout(function () { blip(1046, .3, v); }, 310); }
+    else if (kind === 'notif') { blip(988, .1, v); setTimeout(function () { blip(1318, .14, v); }, 110); }
+    else blip(760, .05, v * 0.7);
+  }
+
+  /* ---------- motion ---------- */
+  function motionCfg() {
+    try { return Object.assign({ mode: 'full', target: 'auto', scale: 100, speed: 100 }, JSON.parse(localStorage.getItem('semsemty.motion') || '{}')); }
+    catch (e) { return { mode: 'full', target: 'auto', scale: 100, speed: 100 }; }
+  }
+  function motionSet(o) { localStorage.setItem('semsemty.motion', JSON.stringify(o)); }
+  function paintMotion() {
+    var c = motionCfg();
+    document.body.setAttribute('data-motion', c.mode);
+    document.documentElement.style.setProperty('--fx-scale', String(Math.max(0, Math.min(1.4, c.scale / 100))));
+    document.documentElement.style.setProperty('--tr', String(Math.max(.5, Math.min(1.8, c.speed / 100))));
+    document.documentElement.style.setProperty('--trs', (0.2 * (c.speed / 100)).toFixed(2) + 's');
+    document.body.setAttribute('data-fps', c.target);
+    var dust = document.querySelector('.dust');
+    if (dust) dust.style.display = c.mode === 'off' ? 'none' : '';
+  }
+  var _hz = null;
+  function detectHz(cb) {
+    if (_hz) return cb(_hz);
+    var t0 = performance.now(), n = 0;
+    function step(t) { n++; if (t - t0 < 260) requestAnimationFrame(step); else { _hz = Math.round(n / ((t - t0) / 1000)); cb(_hz); } }
+    requestAnimationFrame(step);
+  }
+
+  function studioMotion(list) {
+    var c = motionCfg();
+    var h = el('div', 'stH'); h.innerHTML = '<b>الأداء والحركة</b><span>الحركة على مقاس جهازك</span>';
+    list.appendChild(h);
+    var card = el('div', 'setCard'); card.style.margin = '0 18px';
+
+    function segRow(title, sub, opts, cur, onPick) {
+      var row = el('div', 'edRow');
+      var l = el('div', 'edRow__l'); l.innerHTML = '<b>' + title + '</b><span>' + sub + '</span>';
+      var sg = el('div', 'seg');
+      opts.forEach(function (o) {
+        var b = el('button', cur === o[0] ? 'on' : '', o[1]); b.type = 'button';
+        b.addEventListener('click', function () {
+          haptic(5); onPick(o[0]);
+          [].slice.call(sg.children).forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+        });
+        sg.appendChild(b);
+      });
+      row.appendChild(l); row.appendChild(sg); card.appendChild(row);
+    }
+    segRow('نمط الحركة', 'كامّل، هادي، أو من غير حركة', [['full', 'كامّل'], ['calm', 'هادي'], ['off', 'مقفول']], c.mode, function (v) {
+      var n = motionCfg(); n.mode = v; motionSet(n); paintMotion();
+    });
+    segRow('هدف الحركة', 'هدف، مش ضمان', [['auto', 'تلقائي'], ['60', '٦٠'], ['90', '٩٠'], ['120', '١٢٠']], c.target, function (v) {
+      var n = motionCfg(); n.target = v; motionSet(n); paintMotion();
+    });
+    var hzRow = el('div', 'edRow');
+    var hl = el('div', 'edRow__l'); hl.innerHTML = '<b>شاشتك</b><span>بيتقري من الجهاز</span>';
+    var hv = el('div', 'mini', '…'); hzRow.appendChild(hl); hzRow.appendChild(hv);
+    card.appendChild(hzRow);
+    detectHz(function (hz) { hv.textContent = ar(hz) + ' هرتز'; });
+
+    var s1 = el('div', 'edRow'); s1.style.display = 'grid';
+    s1.innerHTML = '<div class="edRow__l" style="margin-bottom:6px"><b>قوة الحركة</b><span>الوهج والجزيئات</span></div>';
+    var r1 = el('div', 'rng'); r1.style.padding = '0';
+    var i1 = document.createElement('input'); i1.type = 'range'; i1.min = '0'; i1.max = '140'; i1.value = String(c.scale);
+    var o1 = el('em', null, ar(c.scale) + '٪');
+    i1.addEventListener('input', function () {
+      var n = motionCfg(); n.scale = +i1.value; motionSet(n); paintMotion(); o1.textContent = ar(i1.value) + '٪';
+    });
+    r1.appendChild(i1); r1.appendChild(o1); s1.appendChild(r1); card.appendChild(s1);
+
+    var s2 = el('div', 'edRow'); s2.style.display = 'grid';
+    s2.innerHTML = '<div class="edRow__l" style="margin-bottom:6px"><b>سرعة الانتقال</b><span>الحركات والانتقالات</span></div>';
+    var r2 = el('div', 'rng'); r2.style.padding = '0';
+    var i2 = document.createElement('input'); i2.type = 'range'; i2.min = '50'; i2.max = '180'; i2.value = String(c.speed);
+    var o2 = el('em', null, ar(c.speed) + '٪');
+    i2.addEventListener('input', function () {
+      var n = motionCfg(); n.speed = +i2.value; motionSet(n); paintMotion(); o2.textContent = ar(i2.value) + '٪';
+    });
+    r2.appendChild(i2); r2.appendChild(o2); s2.appendChild(r2); card.appendChild(s2);
+    list.appendChild(card);
+    var note = el('p', 'stNote', 'الأرقام دي أهداف للحركة، مش ضمان إن الشاشة هتشغلها. التطبيق بيسيب الجهاز يقرر.');
+    list.appendChild(note);
+  }
+
+  /* ---------- frames & effects ---------- */
+  function fxOn(k) { return (document.body.getAttribute('data-fx') || '').split(' ').indexOf(k) > -1; }
+  function fxToggle(k, on) {
+    var cur = (document.body.getAttribute('data-fx') || '').split(' ').filter(function (x) { return x && x !== k; });
+    if (on) cur.push(k);
+    document.body.setAttribute('data-fx', cur.join(' '));
+    localStorage.setItem('semsemty.fx', document.body.getAttribute('data-fx'));
+  }
+  function studioFx(list) {
+    var h = el('div', 'stH'); h.innerHTML = '<b>الفريمات والتأثيرات</b><span>شكل الحاجات حواليك</span>';
+    list.appendChild(h);
+    var card = el('div', 'setCard'); card.style.margin = '0 18px';
+
+    var fRow = el('div', 'edRow');
+    var fl = el('div', 'edRow__l'); fl.innerHTML = '<b>فريم الصور</b><span>حواف الصور في الوسائط</span>';
+    fRow.appendChild(fl); card.appendChild(fRow);
+    var fchips = el('div', 'stChip');
+    [['f0', 'بدون'], ['f1', 'لمعة'], ['f2', 'وردي'], ['f3', 'متقطع']].forEach(function (o) {
+      var b = el('button', (localStorage.getItem('semsemty.frame') || 'f0') === o[0] ? 'on' : '', o[1]);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        haptic(5); applyFrame(o[0]); renderSettings();
+      });
+      fchips.appendChild(b);
+    });
+    card.appendChild(fchips);
+
+    var pRow = el('div', 'edRow');
+    var pl = el('div', 'edRow__l'); pl.innerHTML = '<b>فريم صورتك</b><span>حواف صورتك الشخصية</span>';
+    pRow.appendChild(pl); card.appendChild(pRow);
+    var pchips = el('div', 'stChip');
+    [['p0', 'بدون'], ['p1', 'لمعة'], ['p2', 'ذهبي'], ['p3', 'وردي']].forEach(function (o) {
+      var b = el('button', (localStorage.getItem('semsemty.pframe') || 'p0') === o[0] ? 'on' : '', o[1]);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        haptic(5);
+        document.body.setAttribute('data-pframe', o[0]);
+        localStorage.setItem('semsemty.pframe', o[0]);
+        renderSettings();
+      });
+      pchips.appendChild(b);
+    });
+    card.appendChild(pchips);
+
+    var gRow = el('div', 'edRow');
+    var gl = el('div', 'edRow__l'); gl.innerHTML = '<b>حدود مضيئة</b><span>الكروت بيبقى حواليها نور</span>';
+    var gsw = el('button', 'switch' + (localStorage.getItem('semsemty.glowb') === '1' ? ' on' : ''));
+    gsw.type = 'button'; gsw.innerHTML = '<i></i>';
+    gsw.addEventListener('click', function () {
+      haptic(5);
+      var on = localStorage.getItem('semsemty.glowb') !== '1';
+      localStorage.setItem('semsemty.glowb', on ? '1' : '0');
+      document.body.setAttribute('data-glowb', on ? '1' : '0');
+      renderSettings();
+    });
+    gRow.appendChild(gl); gRow.appendChild(gsw); card.appendChild(gRow);
+
+    var dRow = el('div', 'edRow');
+    var dl = el('div', 'edRow__l'); dl.innerHTML = '<b>الجزيئات</b><span>النقط اللي بتطير في الخلفية</span>';
+    var dsw = el('button', 'switch' + (localStorage.getItem('semsemty.dust') !== '0' ? ' on' : ''));
+    dsw.type = 'button'; dsw.innerHTML = '<i></i>';
+    dsw.addEventListener('click', function () {
+      haptic(5);
+      var on = localStorage.getItem('semsemty.dust') === '0';
+      localStorage.setItem('semsemty.dust', on ? '1' : '0');
+      var d = document.querySelector('.dust'); if (d) d.style.display = on ? '' : 'none';
+      renderSettings();
+    });
+    dRow.appendChild(dl); dRow.appendChild(dsw); card.appendChild(dRow);
+
+    var lRow = el('div', 'edRow');
+    var ll = el('div', 'edRow__l'); ll.innerHTML = '<b>إضاءة الخلفية</b><span>الوهج البنفسجي ورا الشاشة</span>';
+    var lsw = el('button', 'switch' + (fxOn('nofx') ? '' : ' on'));
+    lsw.type = 'button'; lsw.innerHTML = '<i></i>';
+    lsw.addEventListener('click', function () {
+      haptic(5); fxToggle('nofx', !fxOn('nofx')); renderSettings();
+    });
+    lRow.appendChild(ll); lRow.appendChild(lsw); card.appendChild(lRow);
+    list.appendChild(card);
+    var note = el('p', 'stNote', 'الفريمات والتأثيرات على الجهاز ده. الصور نفسها مش بتتعدل.');
+    list.appendChild(note);
+  }
+
+  /* ---------- sound ---------- */
+  function studioSound(list) {
+    var c = sndCfg();
+    var h = el('div', 'stH'); h.innerHTML = '<b>الصوت</b><span>نغمات التطبيق</span>';
+    list.appendChild(h);
+    var card = el('div', 'setCard'); card.style.margin = '0 18px';
+    function sw(title, sub, key, extra) {
+      var row = el('div', 'edRow');
+      var l = el('div', 'edRow__l'); l.innerHTML = '<b>' + title + '</b><span>' + sub + '</span>';
+      var b = el('button', 'switch' + (c[key] ? ' on' : '')); b.type = 'button'; b.innerHTML = '<i></i>';
+      b.addEventListener('click', function () {
+        var n = sndCfg(); n[key] = c[key] ? 0 : 1; sndSet(n); c = n;
+        b.classList.toggle('on', !!n[key]); haptic(5);
+        if (extra) extra(n);
+      });
+      row.appendChild(l); row.appendChild(b); card.appendChild(row);
+    }
+    sw('صوت البدء', 'نغمة صغيرة لما التطبيق يفتح', 'start');
+    sw('أصوات اللمس', 'تكة خفيفة مع كل ضغطة', 'ui');
+    sw('أصوات التنبيه', 'لما يوصلك حاجة جديدة', 'notif');
+    sw('اقفل كل الأصوات', 'التطبيق يبقى ساكت خالص', 'mute');
+
+    var vRow = el('div', 'edRow'); vRow.style.display = 'grid';
+    vRow.innerHTML = '<div class="edRow__l" style="margin-bottom:6px"><b>مستوى الصوت</b><span>عالي ولا واطي</span></div>';
+    var r = el('div', 'rng'); r.style.padding = '0';
+    var inp = document.createElement('input'); inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.value = String(c.vol);
+    var out = el('em', null, ar(c.vol) + '٪');
+    inp.addEventListener('input', function () {
+      var n = sndCfg(); n.vol = +inp.value; sndSet(n); out.textContent = ar(inp.value) + '٪';
+    });
+    r.appendChild(inp); r.appendChild(out); vRow.appendChild(r); card.appendChild(vRow);
+
+    var tRow = el('div', 'edRow');
+    var tb = el('button', 'btn', 'جرّب الصوت'); tb.type = 'button';
+    tb.style.cssText = 'width:100%;padding:12px;border-radius:14px';
+    tb.addEventListener('click', function () { playSnd('notif'); });
+    tRow.appendChild(tb); card.appendChild(tRow);
+    list.appendChild(card);
+  }
+
+  function studioThemes(list) {
+    var h = el('div', 'stH');
+    h.innerHTML = '<b>ستوديو السمات</b><span>جرّب الأول، وبعدين طبّق</span>';
+    list.appendChild(h);
+    var grid = el('div', 'thGrid');
+    allThemes().forEach(function (t) { grid.appendChild(themeCard(t)); });
+    list.appendChild(grid);
+
+    if (S.preview) {
+      var bar = el('div', 'stPrev');
+      var tx = el('div', 'stPrev__t');
+      tx.innerHTML = '<b>معاينة: ' + esc(S.preview.name) + '</b><span>التطبيق كله بيتغير قدامك</span>';
+      var ok = el('button', 'ok', 'طبّق'); ok.type = 'button';
+      ok.addEventListener('click', function () {
+        var t = S.preview; S.preview = null; applyTheme(t); renderSettings();
+      });
+      var no = el('button', 'no', 'رجّع'); no.type = 'button';
+      no.addEventListener('click', function () {
+        S.preview = null; paintTheme(savedTheme()); renderSettings();
+      });
+      bar.appendChild(tx); bar.appendChild(ok); bar.appendChild(no);
+      list.appendChild(bar);
+    }
+
+    var eh = el('div', 'stH');
+    eh.innerHTML = '<b>اعملي سمتك</b><span>الألوان بتتغير على طول</span>';
+    list.appendChild(eh);
+    var card = el('div', 'setCard');
+    card.style.margin = '0 18px';
+    var cur = S.preview || savedTheme();
+    var draft = { accent: cur.accent, violet: cur.violet, lav: cur.lav, rose: cur.rose, bg1: cur.bg1, bg0: cur.bg0, bg2: cur.bg2, card: cur.card || 'glass', btn: cur.btn || 'soft', fx: cur.fx || '' };
+
+    function live() {
+      paintTheme({ id: 'draft', name: 'draft', accent: draft.accent, violet: draft.violet, lav: draft.lav, rose: draft.rose,
+        bg0: draft.bg0, bg1: draft.bg1, bg2: draft.bg2, card: draft.card, btn: draft.btn, fx: draft.fx,
+        au: ['rgba(' + hexRgb(draft.violet) + ',.85)', 'rgba(' + hexRgb(draft.rose) + ',.45)',
+             'rgba(' + hexRgb(draft.violet) + ',.8)', 'rgba(' + hexRgb(draft.accent) + ',.55)'] });
+    }
+
+    [['اللون الأساسي', 'accent'], ['اللون التاني', 'violet'], ['اللمعة', 'lav'], ['لون الخلفية', 'bg1']].forEach(function (p) {
+      var row = el('div', 'edRow');
+      var l = el('div', 'edRow__l');
+      l.innerHTML = '<b>' + p[0] + '</b><span>' + draft[p[1]] + '</span>';
+      var sw = el('div', 'edSw');
+      var inp = document.createElement('input'); inp.type = 'color'; inp.value = draft[p[1]];
+      sw.style.background = draft[p[1]];
+      inp.addEventListener('input', function () {
+        draft[p[1]] = inp.value; sw.style.background = inp.value;
+        l.querySelector('span').textContent = inp.value;
+        if (p[1] === 'bg1') { draft.bg0 = shade(inp.value, -0.55); draft.bg2 = shade(inp.value, 0.35); }
+        live();
+      });
+      sw.appendChild(inp);
+      row.appendChild(l); row.appendChild(sw);
+      card.appendChild(row);
+    });
+
+    function segRow(title, key, opts) {
+      var row = el('div', 'edRow');
+      var l = el('div', 'edRow__l');
+      l.innerHTML = '<b>' + title + '</b>';
+      var sg = el('div', 'seg');
+      opts.forEach(function (o) {
+        var b = el('button', draft[key] === o[0] ? 'on' : '', o[1]); b.type = 'button';
+        b.addEventListener('click', function () {
+          draft[key] = o[0]; live();
+          [].slice.call(sg.children).forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+        });
+        sg.appendChild(b);
+      });
+      row.appendChild(l); row.appendChild(sg);
+      card.appendChild(row);
+    }
+    segRow('شكل الأزرار', 'btn', [['sharp', 'حاد'], ['soft', 'ناعم'], ['round', 'دايري']]);
+    segRow('شكل الكروت', 'card', [['glass', 'زجاج'], ['solid', 'مصمت'], ['outline', 'خط']]);
+    segRow('تأثير الخلفية', 'fx', [['', 'بدون'], ['stars', 'نجوم'], ['grain', 'حبيبات']]);
+
+    var saveRow = el('div', 'edRow');
+    var sb = el('button', 'btn btn--primary', 'احفظ سمّتك');
+    sb.type = 'button'; sb.style.cssText = 'width:100%;padding:13px;border-radius:16px';
+    sb.addEventListener('click', function () {
+      var box = openSheet('<h3 class="sh">اسم سمّتك</h3><div class="fld"><span>الاسم</span><input id="thName" maxlength="22" placeholder="مثلاً بنفسجي الليل"></div>' +
+        '<button class="btn" id="thOk" type="button">احفظ</button><button class="btn btn--ghost" id="thNo" type="button">إلغاء</button>');
+      box.querySelector('#thNo').addEventListener('click', closeSheet);
+      box.querySelector('#thOk').addEventListener('click', function () {
+        var nm = (box.querySelector('#thName').value || '').trim() || 'سمّتي';
+        var arr = myThemes();
+        var t = {
+          id: 'my-' + Date.now(), name: nm, tag: 'من تصميمك',
+          accent: draft.accent, violet: draft.violet, lav: draft.lav, rose: draft.rose,
+          bg0: draft.bg0, bg1: draft.bg1, bg2: draft.bg2, card: draft.card, btn: draft.btn, fx: draft.fx,
+          au: ['rgba(' + hexRgb(draft.violet) + ',.85)', 'rgba(' + hexRgb(draft.rose) + ',.45)',
+               'rgba(' + hexRgb(draft.violet) + ',.8)', 'rgba(' + hexRgb(draft.accent) + ',.55)']
+        };
+        arr.push(t); saveMyThemes(arr);
+        closeSheet(); S.preview = null; applyTheme(t); renderSettings();
+      });
+    });
+    saveRow.appendChild(sb);
+    card.appendChild(saveRow);
+    list.appendChild(card);
+
+    var note = el('p', 'stNote', 'السمة بتتغير على الجهاز ده. الصور والذكريات والكلام مش بتتأثر.');
+    list.appendChild(note);
+  }
+
+  function shade(hex, amt) {
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function mix(c) {
+      var v = amt < 0 ? c * (1 + amt) : c + (255 - c) * amt;
+      return Math.max(0, Math.min(255, Math.round(v)));
+    }
+    return '#' + [mix(r), mix(g), mix(b)].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+
   /* ================= settings ================= */
   function setGroupWrap(icon, title) {
     var g = el('div', 'setGroup');
@@ -1441,6 +1894,34 @@
   function renderSettings() {
     var list = $('#settingsList'); list.innerHTML = '';
     list.className = 'setWrap';
+    var posts = S.posts || [];
+    statStrip('#setStats', [
+      { v: ar(posts.filter(function (p) { return p.kind === 'photo'; }).length), t: 'صورة', on: true },
+      { v: ar(posts.filter(function (p) { return p.kind === 'video'; }).length), t: 'فيديو' },
+      { v: ar(posts.filter(function (p) { return p.kind === 'voice'; }).length), t: 'صوت' },
+      { v: ar((S.dates || []).length), t: 'تاريخ' }
+    ]);
+    var strip = el('div', 'stTabs');
+    STUDIO_TABS.forEach(function (t) {
+      var b = el('button', (S.studioTab || 'themes') === t[0] ? 'on' : '', t[1]);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        haptic(5); S.studioTab = t[0];
+        if (t[0] !== 'themes' && S.preview) { S.preview = null; paintTheme(savedTheme()); }
+        renderSettings();
+      });
+      strip.appendChild(b);
+    });
+    list.appendChild(strip);
+    var tab = S.studioTab || 'themes';
+    if (tab === 'themes') studioThemes(list);
+    else if (tab === 'motion') studioMotion(list);
+    else if (tab === 'fx') studioFx(list);
+    else if (tab === 'sound') studioSound(list);
+    else settingsGeneral(list);
+  }
+
+  function settingsGeneral(list) {
     var hasCover = !!(S.space && S.space.cover_path);
     var posts = S.posts || [];
     var photos = posts.filter(function (p) { return p.kind === 'photo'; }).length;
@@ -1448,12 +1929,6 @@
     var voices = posts.filter(function (p) { return p.kind === 'voice'; }).length;
     var other = (S.members || []).filter(function (m) { return m.user_id !== S.me; })[0];
 
-    statStrip('#setStats', [
-      { v: ar(photos), t: 'صورة', on: true },
-      { v: ar(vids), t: 'فيديو' },
-      { v: ar(voices), t: 'صوت' },
-      { v: ar((S.dates || []).length), t: 'تاريخ' }
-    ]);
 
     var g1 = setGroupWrap('user', 'حسابي');
     g1.card.appendChild(setRow('صورتي', 'تظهر جنب اسمك في التطبيق', [
@@ -1468,19 +1943,6 @@
     list.appendChild(g1.g);
 
     var g2 = setGroupWrap('palette', 'المظهر');
-    var themes = el('div', 'setRow');
-    var tl = el('div', 'setRow__l');
-    tl.appendChild(el('b', null, 'لون التطبيق'));
-    tl.appendChild(el('span', null, 'بيتغير على الجهاز ده بس'));
-    var sw = el('div', 'swatches');
-    [['a', '#a855f7'], ['b', '#8b5cf6'], ['c', '#d946ef'], ['d', '#6366f1']].forEach(function (p) {
-      var b = el('button', 'swatch' + ((localStorage.getItem('semsemty.accent') || 'a') === p[0] ? ' on' : ''));
-      b.type = 'button'; b.style.background = p[1];
-      b.addEventListener('click', function () { haptic(6); applyAccent(p[0]); renderSettings(); });
-      sw.appendChild(b);
-    });
-    themes.appendChild(tl); themes.appendChild(sw);
-    g2.card.appendChild(themes);
     g2.card.appendChild(setSwitch('حديقتنا بالليل', 'تقدري تخليها نهار وقت ما تحبي', nightOn(), function () {
       localStorage.setItem('semsemty.night', nightOn() ? '0' : '1');
       renderSettings();
@@ -1647,7 +2109,10 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  function haptic(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function haptic(p) {
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+    try { playSnd('ui'); } catch (e) {}
+  }
 
   function ext(t) {
     t = String(t || '');
@@ -1683,12 +2148,12 @@
     if (actx.state === 'suspended') actx.resume();
     return actx;
   }
-  function blip(freq, dur) {
+  function blip(freq, dur, vol) {
     var a = ctx(); if (!a) return;
     var o = a.createOscillator(), g = a.createGain();
     o.type = 'sine'; o.frequency.value = freq || 660;
     g.gain.setValueAtTime(0.0001, a.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.14, a.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(vol == null ? 0.14 : vol, a.currentTime + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + (dur || 0.16));
     o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + (dur || 0.18));
   }

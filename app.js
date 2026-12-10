@@ -1253,11 +1253,18 @@
     var bar = document.getElementById('nowBar');
     var dock = document.getElementById('dock');
     if (!bar) return;
-    if (dock && !bar.hidden) {
+    var vh = window.innerHeight;
+    if (dock) {
       var r = dock.getBoundingClientRect();
-      var gap = 10;
-      bar.style.bottom = Math.round(window.innerHeight - r.top + gap) + 'px';
-      bar.style.zIndex = '52';
+      if (!bar.hidden) {
+        var gap = 10;
+        bar.style.bottom = Math.round(vh - r.top + gap) + 'px';
+        bar.style.zIndex = '52';
+        var top = vh - (vh - r.top + gap) - bar.offsetHeight;
+        document.documentElement.style.setProperty('--scrim-h', Math.max(96, Math.round(vh - top) + 6) + 'px');
+      } else {
+        document.documentElement.style.setProperty('--scrim-h', Math.max(96, Math.round(vh - r.top) + 12) + 'px');
+      }
     }
   }
 

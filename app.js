@@ -17,7 +17,7 @@
   function pad(n) { return String(n).padStart(2, '0'); }
 
   var S = {
-    me: null, space: null, member: null, members: [], posts: [], dates: [], albums: [],
+    me: null, accountEmail: null, space: null, member: null, members: [], posts: [], dates: [], albums: [],
     urls: {}, tab: 'home', pin: '', tick: null, chan: null, seen: {}, album: 'all', mediaTab: 'all',
     tick: null, rec: null, audio: null, badge: 0, notif: true, studioTab: 'themes', preview: null
   };
@@ -63,6 +63,7 @@
       var s = await db.auth.getSession();
       if (!s.data.session) { var r = await db.auth.signInAnonymously(); if (r.error) throw r.error; s = await db.auth.getSession(); }
       S.me = s.data.session.user.id;
+      S.accountEmail = s.data.session.user.email || null;
     } catch (e) { toast('مش قادر أوصل دلوقتي'); }
 
     var pair = (location.hash.match(/pair=([A-Za-z0-9]+)/) || [])[1];
@@ -234,7 +235,8 @@
       '<p class="sheet__t">سمسمتي</p>' +
       '<p class="sheet__s">' + (enrolledNoSpace ? 'الجهاز ده مش مربوط بالمساحة. افتح اللينك اللي جالك من تاني.' : 'لو انت اللي بتبدأ: اعمل المساحة، وهيطلعلك لينك واحد تبعته لها. لو اللينك وصلها: تفتحه على طول.') + '</p>' +
       '<button class="btn" id="mk" type="button">أنا اللي هبدأ</button>' +
-      '<button class="btn btn--ghost" id="paste" type="button">عندي لينك</button>'
+      '<button class="btn btn--ghost" id="paste" type="button">عندي لينك</button>' +
+      '<button class="btn btn--ghost" id="accountSignIn" type="button">عندي حساب</button>'
     );
     box.querySelector('#mk').addEventListener('click', async function () {
       var nm = S.member && S.member.display_name ? S.member.display_name : '';
@@ -254,6 +256,54 @@
       if (!m) return toast('اللينك مش مفهوم');
       redeem(m[1]).then(function (ok) { if (ok) { localStorage.setItem('semsemty.on', '1'); closeSheet(); toLock(); } else toast('اللينك مش شغال'); });
     });
+    box.querySelector('#accountSignIn').addEventListener('click', accountSignInSheet);
+  }
+
+  function accountSignInSheet() {
+    var box = openSheet(
+      '<p class="sheet__t">دخول لحسابك</p>' +
+      '<p class="sheet__s">مرة واحدة على الجهاز ده، وبعدها هتدخل على مساحتك على طول.</p>' +
+      '<div class="fld"><span>الإيميل</span><input id="accountEmail" type="email" inputmode="email" autocomplete="username" dir="ltr" placeholder="name@example.com"></div>' +
+      '<div class="fld"><span>كلمة السر</span><input id="accountPassword" type="password" autocomplete="current-password" dir="ltr"></div>' +
+      '<button class="btn" id="accountSubmit" type="button">دخول</button>' +
+      '<button class="btn btn--ghost" id="accountCancel" type="button">رجوع</button>'
+    );
+    var submit = box.querySelector('#accountSubmit');
+    var email = box.querySelector('#accountEmail');
+    var pass = box.querySelector('#accountPassword');
+    box.querySelector('#accountCancel').addEventListener('click', function () { firstRun(false); });
+    async function signIn() {
+      var address = (email.value || '').trim();
+      var secret = pass.value || '';
+      if (!address || !secret) return toast('اكتب الإيميل وكلمة السر');
+      submit.disabled = true; submit.textContent = 'بدخل…';
+      try {
+        var result = await db.auth.signInWithPassword({ email: address, password: secret });
+        if (result.error || !result.data || !result.data.user) {
+          submit.disabled = false; submit.textContent = 'دخول';
+          pass.value = '';
+          return toast('الإيميل أو كلمة السر مش مظبوطين');
+        }
+        S.me = result.data.user.id;
+        S.accountEmail = result.data.user.email || address;
+        var space = await mySpace();
+        if (!space) {
+          submit.disabled = false; submit.textContent = 'دخول';
+          return toast('الحساب ده لسه ملوش مساحة');
+        }
+        S.space = space;
+        localStorage.setItem('semsemty.on', '1');
+        cacheSpace();
+        closeSheet();
+        unlock();
+      } catch (e) {
+        submit.disabled = false; submit.textContent = 'دخول';
+        toast('مش قادر أدخل دلوقتي');
+      }
+    }
+    submit.addEventListener('click', signIn);
+    [email, pass].forEach(function (input) { input.addEventListener('keydown', function (e) { if (e.key === 'Enter') signIn(); }); });
+    setTimeout(function () { email.focus(); }, 80);
   }
 
   function showPair(link) {
@@ -2996,6 +3046,9 @@
     ]));
     g1.card.appendChild(setRow('اسمي', (S.member && S.member.display_name) || 'مش مكتوب', [
       { t: 'عدّل', fn: nameSheet }
+    ]));
+    if (!S.accountEmail) g1.card.appendChild(setRow('دخول لحساب', 'مرة واحدة على الجهاز ده', [
+      { t: 'دخول', fn: accountSignInSheet }
     ]));
     var coverBtns = [{ t: hasCover ? 'غيّر' : 'ضيف', fn: pickCover }];
     if (hasCover) coverBtns.push({ t: 'شيل', danger: true, fn: removeCover });

@@ -87,6 +87,16 @@
         var s = save(toSession(j));
         return { data: { session: s, user: s.user }, error: null };
       },
+      signInWithPassword: async function (credentials) {
+        var r = await fetch(url + '/auth/v1/token?grant_type=password', {
+          method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: credentials.email, password: credentials.password })
+        });
+        var j = await r.json().catch(function () { return null; });
+        if (!r.ok || !j || !j.access_token) return { data: { session: null, user: null }, error: { message: (j && (j.msg || j.message || j.error_description)) || ('HTTP ' + r.status), status: r.status } };
+        var s = save(toSession(j));
+        return { data: { session: s, user: s.user }, error: null };
+      },
       signOut: async function () { del(SKEY); sess = null; return { error: null }; }
     };
 

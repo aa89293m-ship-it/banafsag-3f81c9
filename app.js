@@ -333,14 +333,15 @@
     var box = openSheet(
       '<p class="sheet__t">سمسمتي</p>' +
       '<p class="sheet__s">' + (enrolledNoSpace ? 'الجهاز ده مش مربوط بالمساحة. افتح اللينك اللي جالك من تاني.' : 'لو انت اللي بتبدأ: اعمل المساحة، وهيطلعلك لينك واحد تبعته لها. لو اللينك وصلها: تفتحه على طول.') + '</p>' +
-      '<button class="btn" id="mk" type="button">أنا اللي هبدأ</button>' +
+      (!enrolledNoSpace && !S.space ? '<button class="btn" id="mk" type="button">أنا اللي هبدأ</button>' : '') +
       '<button class="btn btn--ghost" id="paste" type="button">عندي لينك</button>' +
       '<button class="btn btn--ghost" id="accountSignIn" type="button">عندي حساب</button>'
     );
-    box.querySelector('#mk').addEventListener('click', async function () {
+    var makeSpace = box.querySelector('#mk');
+    if (makeSpace) makeSpace.addEventListener('click', async function () {
       var nm = S.member && S.member.display_name ? S.member.display_name : '';
       var r = await db.rpc('create_space', { display_name: nm });
-      if (r.error) return toast('مش قادر أعمل المساحة');
+      if (r.error) return toast('مش قادر أعمل مساحة جديدة. لو عندك مساحة بالفعل، ادخل بحسابك أو افتح لينكها.');
       S.space = await mySpace();
       localStorage.setItem('semsemty.on', '1');
       cacheSpace();
@@ -967,19 +968,25 @@
     var del = $('#btnCoverDel'); if (del) del.hidden = !!on;
     var cr = $('#btnCrop'); if (cr) cr.hidden = !!on;
   }
+  function coverFailed() {
+    var img = $('#coverImg');
+    if (img) { img.onerror = null; img.removeAttribute('src'); }
+    coverEmpty(true);
+    toast('الصورة مش متاحة دلوقتي');
+  }
   async function loadCover() {
+    var img = $('#coverImg');
+    if (img) img.onerror = coverFailed;
     var p = S.space && S.space.cover_path;
     if (p == null || p === '' || String(p).trim().toLowerCase() === 'null') {
       if (S.space) S.space.cover_path = null;
       $('#coverImg').removeAttribute('src'); coverEmpty(true); return;
     }
-    var img = $('#coverImg'), previous = img && img.getAttribute('src');
+    var previous = img && img.getAttribute('src');
     var u = await sign(p);
     if (u) { img.src = u; coverEmpty(false); applyCrop(); }
-    else {
-      if (previous) { img.src = previous; coverEmpty(false); }
-      toast('مش قادر أحمّل صورة المساحة دلوقتي');
-    }
+    else if (!previous) coverFailed();
+    else toast('الصورة مش متاحة دلوقتي');
   }
   /* ---------- photo crop / position (§4) ---------- */
   var CROP = { z: 1, tx: 0, ty: 0 };
@@ -1289,6 +1296,13 @@
     }
   }
 
+  function mediaTileFallback(box, media, text) {
+    if (media) { media.removeAttribute('src'); media.hidden = true; }
+    var fallback = el('div', 'gitem__fallback', text);
+    fallback.setAttribute('role', 'status');
+    fallback.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:var(--dim);font-size:12px;background:rgba(12,7,20,.92)';
+    box.appendChild(fallback);
+  }
   function mediaTile(p) {
     var isVid = p.kind === 'video';
     var box = el('div', 'gitem' + (isVid ? ' gitem--wide gitem--vid' : ''));
@@ -1300,13 +1314,15 @@
       box.appendChild(head);
 
       var v = el('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata';
-      sign(p.media_path).then(function (u) { if (u) v.src = u; });
+      v.addEventListener('error', function () { mediaTileFallback(box, v, 'الفيديو مش متاح دلوقتي'); }, { once: true });
+      sign(p.media_path).then(function (u) { if (u) v.src = u; else mediaTileFallback(box, v, 'الفيديو مش متاح دلوقتي'); });
       box.appendChild(v);
       return box;
     }
 
     var img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-    sign(p.media_path).then(function (u) { if (u) img.src = u; });
+    img.addEventListener('error', function () { mediaTileFallback(box, img, 'الصورة مش متاحة دلوقتي'); }, { once: true });
+    sign(p.media_path).then(function (u) { if (u) img.src = u; else mediaTileFallback(box, img, 'الصورة مش متاحة دلوقتي'); });
     img.addEventListener('click', function () {
       if (!img.src) return;
       haptic(6);
@@ -3315,6 +3331,7 @@
         } }
     ]));
     list.appendChild(g6.g);
+    list.appendChild(setValue('إصدار الموقع', 'للتأكد من التحديث', 'Site 61 · SW v79'));
   }
 
   function setRow(title, sub, btns) {

@@ -2118,7 +2118,6 @@ body[data-mood="day"] .ringBtn--ghost{background:rgba(255,255,255,.9);border-col
 body[data-motion="off"] .photoCard__mark span,
 body[data-mood="day"] .photoCard__mark span{animation:none!important}
 @media (prefers-reduced-motion:reduce){.photoCard__mark span{animation:none!important}}
-=======
 /* ================= garden: living flower ================= */
 .garden__canvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;touch-action:manipulation;display:block}
 .gstageChip{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;

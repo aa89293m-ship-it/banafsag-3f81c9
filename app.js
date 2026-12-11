@@ -3951,9 +3951,17 @@
   var gAnim = { raf: 0, audio: null, replay: 0, hits: [], cv: null, ctx: null, onResize: null, chip: null };
 
   function gardenStart() {
-    var s = counterStart();
-    if (!s && S.space && S.space.created_at) { s = new Date(S.space.created_at); if (isNaN(s.getTime())) s = null; }
-    return s;
+    var rows = (S.garden || []).map(function (row) {
+      var d = row && row.created_at ? new Date(row.created_at) : null;
+      return d && !isNaN(d.getTime()) ? d : null;
+    }).filter(Boolean);
+    rows.sort(function (a, b) { return a - b; });
+    if (rows.length) return rows[0];
+    if (S.space && S.space.created_at) {
+      var spaceStart = new Date(S.space.created_at);
+      if (!isNaN(spaceStart.getTime())) return spaceStart;
+    }
+    return null;
   }
   function gardenDays() {
     var s = gardenStart();
@@ -3963,10 +3971,10 @@
 
   function flowerPhase(day) {
     var p = (((day % G_CYCLE) + G_CYCLE) % G_CYCLE) / G_CYCLE;
-    var grow = gsmooth(0.0, 0.1, p);
-    var bloom = gsmooth(0.04, 0.2, p) * (1 - gsmooth(0.9, 1, p) * 0.92);
-    var wilt = gsmooth(0.9, 1, p);
-    var label = p < 0.06 ? 'بتطلع' : p < 0.16 ? 'بتكبر' : p < 0.9 ? 'مزهرة' : 'بتذبل';
+    var grow = 0.42 + 0.58 * gsmooth(0.0, 0.24, p);
+    var bloom = 0.68 + 0.24 * (0.5 + 0.5 * Math.sin((p * Math.PI * 2) - Math.PI / 2));
+    var wilt = gsmooth(0.9, 1, p) * 0.18;
+    var label = p < 0.16 ? 'بتكبر' : p < 0.9 ? 'مزهرة' : 'بتذبل';
     return { p: p, grow: grow, bloom: bloom, wilt: wilt, label: label };
   }
 
@@ -4033,7 +4041,7 @@
           (small ? 2.2 : 3.6) * (1 - ku * 0.45), (night ? 0.62 : 0.85) * (1 - wilt * 0.7));
       }
     }
-    if (bloom > 0.02 && wilt < 0.995) {
+    {
       var fade = 1 - wilt;
       var br = (small ? 13 : 36) * bloom * (1 + wilt * 0.4);
       var rings = small ? 2 : 4, per = small ? 7 : 8, pts = small ? 3 : 6;
@@ -4121,7 +4129,7 @@
 
     function paintChip(ph) {
       if (!gAnim.chip) return;
-      gAnim.chip.innerHTML = 'اليوم <b>' + ar(gardenDays()) + '</b> · ' + ph.label;
+      gAnim.chip.innerHTML = 'عمر الحديقة <b>' + ar(gardenDays()) + '</b> يوم · ' + ph.label;
     }
     paintChip(flowerPhase(gardenDays()));
 

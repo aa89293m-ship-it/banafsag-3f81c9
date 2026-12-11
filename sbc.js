@@ -180,12 +180,12 @@
     /* change feed: the realtime socket is replaced by a light poll of the newest rows.
        Fires the same 'postgres_changes' callbacks with a {new: row} payload. */
     var channels = {};
-    var POLL = 15000;
+    var POLL = 5000;
     function channel(name) {
       var subs = [], timer = null, stopped = false, seen = {};
       var api = {
         on: function (type, filter, cb) {
-          if (type === 'postgres_changes' && filter && filter.table) subs.push({ table: filter.table, filter: filter.filter || '', cb: cb });
+          if (type === 'postgres_changes' && filter && filter.table) subs.push({ table: filter.table, filter: filter.filter || '', cb: cb, primed: false });
           return api;
         },
         subscribe: function () {
@@ -205,9 +205,9 @@
                 var key = s.table + ':' + id;
                 if (seen[key]) continue;
                 seen[key] = 1;
-                if (api._primed) { try { s.cb({ new: row, eventType: 'INSERT', table: s.table }); } catch (e) {} }
+                if (s.primed) { try { s.cb({ new: row, eventType: 'INSERT', table: s.table }); } catch (e) {} }
               }
-              api._primed = true;
+              s.primed = true;
             }
           };
           tick();

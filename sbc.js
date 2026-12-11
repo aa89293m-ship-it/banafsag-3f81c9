@@ -103,7 +103,7 @@
     function enc(v) { return encodeURIComponent(v); }
 
     function from(table) {
-      var q = { table: table, op: 'select', sel: '*', ret: null, filters: [], orders: [], limit: null, body: null, single: false };
+      var q = { table: table, op: 'select', sel: '*', ret: null, filters: [], orders: [], limit: null, body: null, single: false, maybe: false };
       async function run() {
         var qs = [];
         var sel = q.op === 'select' ? q.sel : q.ret;
@@ -125,6 +125,7 @@
         var d = r.data;
         if (q.single) {
           if (Array.isArray(d)) d = d.length ? d[0] : null;
+          if (!d && q.maybe) return { data: null, error: null };
           if (!d) return { data: null, error: { message: 'no rows', code: 'PGRST116' } };
         }
         return { data: d, error: null };
@@ -142,6 +143,7 @@
         order: function (k, o) { q.orders.push(k + '.' + (o && o.ascending === false ? 'desc' : 'asc')); return api; },
         limit: function (n) { q.limit = n; return api; },
         single: function () { q.single = true; return api; },
+        maybeSingle: function () { q.single = true; q.maybe = true; return api; },
         then: function (res, rej) { return run().then(res, rej); }
       };
       return api;

@@ -546,11 +546,41 @@
     });
   }
   function stopPoll() { if (pollT) { clearInterval(pollT); pollT = null; } }
+  async function refreshSharedSpace() {
+    var current = S.space;
+    if (!current || !current.space_id) return;
+    try {
+      var r = await db.from('spaces').select('cover_path,created_at,theme').eq('id', current.space_id).limit(1);
+      if (r.error || !Array.isArray(r.data) || !r.data.length || S.space !== current) return;
+      var row = r.data[0];
+      var oldCover = normalizeCoverPath(current.cover_path);
+      var newCover = normalizeCoverPath(row.cover_path);
+      var oldTheme = validTheme(current.theme) ? JSON.stringify(current.theme) : '';
+      var newTheme = validTheme(row.theme) ? JSON.stringify(row.theme) : '';
+      current.created_at = row.created_at || current.created_at || null;
+      current.cover_path = newCover;
+      current.theme = validTheme(row.theme) ? row.theme : null;
+      cacheSpace();
+      if (newTheme && newTheme !== oldTheme) {
+        cacheTheme(row.theme);
+        S.preview = null;
+        paintTheme(row.theme);
+        if (S.tab === 'settings') renderSettings();
+      }
+      if (newCover !== oldCover) await loadCover();
+      saveSnap();
+    } catch (e) {
+      // A failed refresh must not clear the currently displayed theme or cover.
+    }
+  }
+  function normalizeCoverPath(path) {
+    return path == null || path === '' || String(path).trim().toLowerCase() === 'null' ? null : path;
+  }
   async function refreshAll() {
     if (polling || !S.space) return;
     polling = true;
     try {
-      await Promise.all([hydrateSpace(S.space), loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
+      await Promise.all([refreshSharedSpace(), loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
       (S.activity || []).forEach(function (a) {
         if (seenAct[a.id]) return;
         seenAct[a.id] = 1;

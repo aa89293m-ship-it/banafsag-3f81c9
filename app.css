@@ -2212,3 +2212,12 @@ body[data-mood="day"] .dockScrim{background:linear-gradient(180deg,rgba(246,240,
 .datesRow,.statusRow,.albumRow,.upcRow,.spStrip,.stTabs{direction:rtl;max-width:100%;overscroll-behavior-inline:contain}
 .datesRow,.upcRow{scroll-padding-inline:18px}
 .albumRow,.statusRow,.stTabs{scroll-padding-inline:18px}
+
+/* Fresh spaces get one legible cover prompt; the wordmark belongs on a photo. */
+.photoCard__frame.is-empty .photoCard__mark{display:none!important}
+.photoCard__frame.is-empty .photoCard__empty .pcImg{display:none!important}
+.photoCard__frame.is-empty .photoCard__mark::before,
+.photoCard__frame.is-empty .photoCard__mark::after{display:none!important}
+
+/* No couple start date means there is no counter card to display. */
+.counter.is-empty{display:none!important}

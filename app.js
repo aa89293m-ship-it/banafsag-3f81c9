@@ -3239,7 +3239,43 @@
     return g;
   }
 
+  var swBuildVersion = 'v82';
+  var swBuildFetchStarted = false;
+  function siteBuildVersion() {
+    var scripts = document.getElementsByTagName('script');
+    for (var i = 0; i < scripts.length; i++) {
+      try {
+        var src = new URL(scripts[i].src, location.href);
+        if (/\/app\.js$/.test(src.pathname)) return src.searchParams.get('v') || '?';
+      } catch (e) {}
+    }
+    return '?';
+  }
+  function buildStampText() { return 'Site ' + siteBuildVersion() + ' · SW ' + swBuildVersion; }
+  function fetchSwBuildVersion() {
+    if (swBuildFetchStarted) return;
+    swBuildFetchStarted = true;
+    var timedOut = false;
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () {
+      timedOut = true;
+      if (controller) controller.abort();
+    }, 2500);
+    fetch('./sw.js', { cache: 'no-store', signal: controller ? controller.signal : undefined }).then(function (r) {
+      if (!r.ok) throw new Error('sw fetch failed');
+      return r.text();
+    }).then(function (text) {
+      if (timedOut) return;
+      var match = text.match(/var\s+CACHE\s*=\s*['"]semsemty-(v[0-9]+)['"]/);
+      if (!match) return;
+      swBuildVersion = match[1];
+      var stamp = $('[data-build-stamp] .mini');
+      if (stamp) stamp.textContent = buildStampText();
+    }).catch(function () {}).finally(function () { clearTimeout(timer); });
+  }
+
   function renderSettings() {
+    fetchSwBuildVersion();
     var list = $('#settingsList'); list.innerHTML = '';
     list.className = 'setWrap';
     var posts = S.posts || [];
@@ -3361,7 +3397,9 @@
         } }
     ]));
     list.appendChild(g6.g);
-    list.appendChild(setValue('إصدار الموقع', 'للتأكد من التحديث', 'Site 61 · SW v79'));
+    var buildStamp = setValue('إصدار الموقع', 'للتأكد من التحديث', buildStampText());
+    buildStamp.setAttribute('data-build-stamp', '');
+    list.appendChild(buildStamp);
   }
 
   function setRow(title, sub, btns) {

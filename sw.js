@@ -1,4 +1,4 @@
-var CACHE = 'semsemty-v76';
+var CACHE = 'semsemty-v77';
 var ASSETS = [
   './', './index.html', './app.css?v=38', './app.js?v=60', './data.js', './sbc.js',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',

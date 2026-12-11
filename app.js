@@ -306,17 +306,12 @@
     var choice = validTheme(definition) ? definition : savedTheme();
     if (!validTheme(choice)) return;
     themeSeedPending[space.space_id] = true;
-    db.rpc('set_theme', { p_theme: choice }).then(function (r) {
+    writeSharedTheme(space, choice).then(function (ok) {
       delete themeSeedPending[space.space_id];
-      if (!r.error) {
+      if (ok) {
         try { localStorage.setItem(key, '1'); } catch (e) {}
-        if (S.space && S.space.space_id === space.space_id) {
-          S.space.theme = choice;
-          cacheSpace();
-          saveSnap();
-        }
       }
-    }).catch(function () { delete themeSeedPending[space.space_id]; });
+    });
   }
   async function mySpace() {
     var r = await db.rpc('my_space');
@@ -2313,17 +2308,36 @@
     paintTheme(t);
     if (S.tab === 'settings') renderSettings();
   }
-  function applyTheme(t, quiet) {
+  async function writeSharedTheme(space, t) {
+    if (!space || !space.space_id || !validTheme(t)) return false;
+    try {
+      var r = await db.rpc('set_theme', { p_theme: t });
+      if (!r || r.error || r.data === false || r.data === 0 || (Array.isArray(r.data) && !r.data.length)) {
+        toast('السمة اتطبقت عندك بس، ومش قادر أشاركها دلوقتي');
+        return false;
+      }
+      if (S.space && S.space.space_id === space.space_id) {
+        S.space.theme = t;
+        cacheSpace();
+        saveSnap();
+      }
+      return true;
+    } catch (e) {
+      toast('السمة اتطبقت عندك بس، ومش قادر أشاركها دلوقتي');
+      return false;
+    }
+  }
+  async function applyTheme(t, quiet) {
     paintTheme(t);
     cacheTheme(t);
+    if (!quiet) haptic(8);
     if (S.space && S.space.space_id && validTheme(t)) {
-      S.space.theme = t;
-      cacheSpace();
-      db.rpc('set_theme', { p_theme: t }).then(function (r) {
-        if (!r.error && S.space) S.space.theme = t;
-      }).catch(function () {});
+      if (await writeSharedTheme(S.space, t)) {
+        if (!quiet) toast('اتطبقت: ' + t.name);
+      }
+      return;
     }
-    if (!quiet) { haptic(8); toast('اتطبقت: ' + t.name); }
+    if (!quiet) toast('اتطبقت: ' + t.name);
   }
   function savedTheme() {
     try {

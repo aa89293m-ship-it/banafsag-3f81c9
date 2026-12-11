@@ -1,6 +1,6 @@
-var CACHE = 'semsemty-v75';
+var CACHE = 'semsemty-v76';
 var ASSETS = [
-  './', './index.html', './app.css', './app.js', './data.js', './sbc.js',
+  './', './index.html', './app.css?v=38', './app.js?v=60', './data.js', './sbc.js',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './manifest.webmanifest',
   './icon-192.webp', './icon-512.webp', './splash.webp',
@@ -27,7 +27,7 @@ self.addEventListener('fetch', function (e) {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: 'no-cache' }).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
         return res;
@@ -41,7 +41,7 @@ self.addEventListener('fetch', function (e) {
   var isCode = /\.(js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/');
   if (isCode) {
     e.respondWith(
-      fetch(req).then(function (res) {
+      fetch(req, { cache: 'no-cache' }).then(function (res) {
         if (res && res.status === 200 && res.type === 'basic') {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(req, copy); });

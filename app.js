@@ -208,7 +208,14 @@
         var result = await db.rpc('my_space');
         if (result.error) return;
         var fresh = result.data && result.data.length ? result.data[0] : null;
-        if (fresh) { S.space = await hydrateSpace(fresh); cacheSpace(); }
+        if (fresh) {
+          S.space = await hydrateSpace(fresh);
+          cacheSpace();
+          if (!$('#app').hidden) {
+            await loadAll();
+            if (S.tab === 'msgs') renderMsgs();
+          }
+        }
         else {
           S.fast = false; S.space = null;
           localStorage.removeItem('semsemty.space'); localStorage.removeItem('semsemty.on');
@@ -225,6 +232,8 @@
       localStorage.setItem(SNAP_KEY, JSON.stringify({
         t: Date.now(), sid: S.space.space_id,
         members: S.members || [], dates: S.dates || [], albums: S.albums || [],
+        space: { cover_path: S.space.cover_path || null, created_at: S.space.created_at || null, theme: S.space.theme || null },
+        theme: S.space.theme || null,
         posts: (S.posts || []).slice(0, 60), activity: (S.activity || []).slice(0, 40),
         statuses: S.statuses || [], garden: S.garden || [], pet: S.pet || null,
         tracks: S.tracks || [], player: S.player || null
@@ -239,6 +248,11 @@
       S.posts = s.posts || []; S.activity = s.activity || []; S.statuses = s.statuses || [];
       S.garden = s.garden || []; S.pet = s.pet || null; S.tracks = s.tracks || []; S.player = s.player || null;
       S.member = (S.members || []).filter(function (m) { return m.user_id === S.me; })[0] || null;
+      var snapSpace = s.space && typeof s.space === 'object' ? s.space : {};
+      S.space.cover_path = snapSpace.cover_path;
+      S.space.created_at = snapSpace.created_at;
+      S.space.theme = validTheme(snapSpace.theme || s.theme) ? (snapSpace.theme || s.theme) : null;
+      if (S.space.theme) applySharedTheme(S.space.theme);
       return true;
     } catch (e) { return false; }
   }
@@ -272,11 +286,37 @@
       if (Object.prototype.hasOwnProperty.call(r.data, 'theme')) {
         space.theme = validTheme(r.data.theme) ? r.data.theme : null;
         if (space.theme) applySharedTheme(space.theme);
+        else seedSharedTheme(space);
       }
     }
     var cover = space.cover_path;
     if (cover == null || cover === '' || String(cover).trim().toLowerCase() === 'null') space.cover_path = null;
     return space;
+  }
+  var themeSeedPending = {}, themeSeedAttempted = {};
+  function seedSharedTheme(space) {
+    if (!space || !space.space_id || space.theme || themeSeedPending[space.space_id] || themeSeedAttempted[space.space_id]) return;
+    var definition = null;
+    try { definition = JSON.parse(localStorage.getItem('semsemty.theme.definition') || 'null'); } catch (e) {}
+    var hasLocalChoice = !!(validTheme(definition) || localStorage.getItem('semsemty.theme'));
+    if (!hasLocalChoice) return;
+    var key = 'semsemty.theme.seeded.' + space.space_id;
+    try { if (localStorage.getItem(key) === '1') return; } catch (e) {}
+    themeSeedAttempted[space.space_id] = true;
+    var choice = validTheme(definition) ? definition : savedTheme();
+    if (!validTheme(choice)) return;
+    themeSeedPending[space.space_id] = true;
+    db.rpc('set_theme', { p_theme: choice }).then(function (r) {
+      delete themeSeedPending[space.space_id];
+      if (!r.error) {
+        try { localStorage.setItem(key, '1'); } catch (e) {}
+        if (S.space && S.space.space_id === space.space_id) {
+          S.space.theme = choice;
+          cacheSpace();
+          saveSnap();
+        }
+      }
+    }).catch(function () { delete themeSeedPending[space.space_id]; });
   }
   async function mySpace() {
     var r = await db.rpc('my_space');
@@ -655,9 +695,10 @@
   /* ================= data ================= */
   async function loadAll() {
     if (!S.space) return;
+    S.space = await hydrateSpace(S.space);
     cacheSpace();
     await Promise.all([loadMembers(), loadDates(), loadAlbums(), loadPosts(), loadActivity(), loadStatuses(), loadGarden(), loadPet(), loadTracks(), loadPlayer()]);
-    renderTop(); loadCover();
+    renderTop(); await loadCover();
     saveSnap();
   }
 
@@ -2276,6 +2317,8 @@
     paintTheme(t);
     cacheTheme(t);
     if (S.space && S.space.space_id && validTheme(t)) {
+      S.space.theme = t;
+      cacheSpace();
       db.rpc('set_theme', { p_theme: t }).then(function (r) {
         if (!r.error && S.space) S.space.theme = t;
       }).catch(function () {});
